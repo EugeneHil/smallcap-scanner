@@ -1,6 +1,6 @@
 # Premarket Screener for macOS — Design
 
-**Status:** second draft for the user's approval (2026-11-28). It replaces the first draft after the user added a second mode, made the filters constants and asked about the data delay. Nothing is built until the user signs off.
+**Status:** third draft for the user's approval (2026-11-28). On top of the second draft the user confirmed the cookie setting, asked for editable thresholds and added ticker colour markings; the marking interaction awaits their look at the second mockup. Nothing is built until the user signs off.
 
 Decisions the user made are stated as fact. Decisions made for them are marked **[call]** and listed together in section 14.
 
@@ -20,14 +20,16 @@ Success on day one: in each mode the window shows the same tickers as the user's
 **Goals**
 
 - One window, two modes, with the look of the user's TradingView templates: dark, filter labels above the table, Russian UI text.
-- Each mode has fixed filters and its own columns (section 6).
+- Each mode has default filters and its own columns (section 6). The volume, price and change thresholds are editable in the window; the exchange set is fixed.
+- A ticker can be marked yellow, red, blue or purple; markings survive relaunch (section 9).
 - Auto-refresh that is fast while the mode's session is in progress and slow when it is not.
 - Data from an earlier session is labelled as such. Delayed data is labelled as delayed.
 - Free: no paid services. Real-time data is possible only through the user's own free TradingView login, as an opt-in (section 5).
 
 **Non-goals for this version**
 
-- Editing filters in the window. The user said the exchanges and thresholds are constants.
+- Editing the exchange set in the window: the three exchanges are always on (the user called the exchanges constants).
+- Notes or text attached to a marking; a marking is a colour and nothing else.
 - Alerts, charts, history, export, watchlists.
 - Opening a ticker in TradingView or a broker.
 - Switching modes automatically by time of day.
@@ -87,13 +89,13 @@ TradingView's public pages, as found by web search on 2026-11-28, describe real-
 ## 5. Data mode
 
 - **Anonymous, by default.** Nothing to set up. The numbers lag 15 minutes, and the window says so.
-- **Real time, opt-in.** In the app's settings the user can paste the `sessionid` cookie of their own TradingView account. Each request then carries it. The cookie is kept in the macOS Keychain or an equivalent protected store, never in the repository or in logs. Whether this yields real-time data is unverified (section 3). Using the account through an unofficial interface may break TradingView's terms; that risk is the user's to accept. The cookie expires from time to time and must be pasted again. **[call: the user decides whether they want this option at all]**
+- **Real time, opt-in.** In the app's settings the user can paste the `sessionid` cookie of their own TradingView account. Each request then carries it. The cookie is kept in the macOS Keychain or an equivalent protected store, never in the repository or in logs. Whether this yields real-time data is unverified (section 3). Using the account through an unofficial interface may break TradingView's terms; that risk is the user's to accept. The cookie expires from time to time and must be pasted again. The user confirmed on 2026-11-28 that they want this option.
 - **Always visible.** The status area shows the mode reported by the API for the latest response: "с задержкой 15 мин" in amber for `delayed_streaming_900`, "реальное время" in green for `streaming`, and the raw text for anything else.
 - The cookie value is typed into the app only. It is never sent through chat.
 
 ## 6. Modes
 
-A mode is a preset defined once in code: fixed filters, columns, sort, active window and fast interval. Nothing about a filter is editable in the window or persisted.
+A mode is a preset defined once in code: default filters, columns, sort, active window and fast interval. Clicking a filter chip opens a popover to edit that mode's thresholds: one number for the volume filter, two for the price range, one for the change filter. Edited thresholds are stored per mode and restored on launch; "Сбросить фильтры" in the footer brings back the defaults of the active mode. The exchange set and the stock rule are not editable: all three exchanges are always on (the user called the exchanges constants and asked for the thresholds to be editable).
 
 | | Mode 1: Премаркет Фильтр 1 | Mode 2: Регулярная сессия — Фильтр 2 |
 |---|---|---|
@@ -160,12 +162,22 @@ One window. The title bar shows the mode's name. Default size about 1180 × 620,
 - **Filter labels.** One read-only chip per filter of the active mode, including the exchanges and "Только акции", so that it is visible what the table is filtered by. They are labels, not controls.
 - **Banner.** One amber line under the filter labels, shown only when the data is from an earlier session.
 - **Table.** The mode's columns. Clicking a header sorts.
-- **Footer.** Left: number of rows. Right: time of the last successful update.
+- **Footer.** Left: number of rows, how many rows are marked, and the reset buttons "Сбросить все пометки" and "Сбросить фильтры". Right: time of the last successful update.
 - **Empty state.** When no stock passes the filter, the table area shows "Нет акций по фильтру".
 
 A rendered mockup exists outside the repository at `.superpowers/brainstorm/49795-1795877081/content/modes.html` (the `.superpowers/` directory is git-ignored).
 
 **Settings window.** The standard settings window of the app (⌘,) with one masked field, "Cookie сессии TradingView", and one line of help text saying where to find the cookie in a browser. **[call]**
+
+### Ticker coloring
+
+- Right-click (or Control-click) a row opens a menu with four colours — Жёлтый, Красный, Синий, Фиолетовый — and "Снять пометку". Picking a colour marks the row and replaces an existing marking; "Снять пометку" clears it. **[call: the interaction, shown in the second mockup]**
+- A marked row is tinted with its colour (a low-alpha wash over the dark background) plus a short left border in the colour.
+- Markings are keyed by ticker symbol, shared by both modes, and survive relaunch.
+- The footer shows how many rows are marked and holds "Сбросить все пометки", enabled only while a marking exists; it clears everything at once, with no confirmation.
+- Markings change nothing in filtering or sorting; a marked row stays where the sort puts it.
+
+A second mockup, showing the marking menu, the tinted rows and the editable threshold popover: `.superpowers/brainstorm/49795-1795877081/content/coloring.html` (git-ignored).
 
 ## 10. Refresh policy
 
@@ -203,17 +215,18 @@ A Swift Package with no third-party dependencies:
   - Session status and refresh policy as pure functions of (now, mode, session date of the latest response, last error).
   - Data-mode mapping of `update_mode`.
   - Number formatting and country localisation (section 8).
+  - `MarkingStore`: ticker → colour, saved in `UserDefaults`, with a bulk reset.
   - `ScreenerModel`: the observable state of the window. Owns the polling loop, applies the stock rule, sorts, and exposes rows, status, data mode, last update time and the last error.
 - **App** (SwiftUI, thin): the window of section 9 and the settings window.
 - **`scan` command-line tool**: runs either mode once through the same core and prints the table as text together with the data mode and the lag (`now` minus `update_time`). It prompts for the cookie without echoing it. Used for the checks in section 13. **[call]**
 
 ## 13. Persistence, packaging, verification
 
-**Persistence.** The last selected mode, in `UserDefaults`. The session cookie, in the Keychain or an equivalent protected store. The sort order is not persisted.
+**Persistence.** In `UserDefaults`: the last selected mode, the thresholds of each mode, and the ticker markings. In the Keychain or an equivalent protected store: the session cookie. The sort order is not persisted.
 
 **Packaging.** `swift build` and `swift test` work from the command line. `scripts/make-app.sh` builds the release binary and wraps it into `Premarket Screener.app` (ad-hoc signed, no icon) that can be copied into `/Applications`. Minimum macOS version: 14. **[call]**
 
-**Automated tests** (no network): request body per mode; decoding of recorded responses, including `null` values and a row-less response; stock rule; session dating for both modes: a mixed response is dated by its newest stamp and older rows are dropped, a row-less response falls back to the reference symbol; number formats; country names, including the fallback; session status and refresh interval at fixed moments for both modes (live, over for today, night, weekend, weekday holiday with stale data, error); data-mode mapping; the model against a fake scanner (success, empty result, failure, stale session, pause and resume, mode switch).
+**Automated tests** (no network): request body per mode; decoding of recorded responses, including `null` values and a row-less response; stock rule; session dating for both modes: a mixed response is dated by its newest stamp and older rows are dropped, a row-less response falls back to the reference symbol; number formats; country names, including the fallback; session status and refresh interval at fixed moments for both modes (live, over for today, night, weekend, weekday holiday with stale data, error); data-mode mapping; threshold edits rebuild the request body and are stored per mode; the marking store (set, replace, clear, bulk reset, read back by a fresh store); the model against a fake scanner (success, empty result, failure, stale session, pause and resume, mode switch).
 
 **Checks on a trading day**, with the user, on Monday 2026-11-30:
 
@@ -226,16 +239,17 @@ A Swift Package with no third-party dependencies:
 
 1. Approach A, the native SwiftUI app.
 2. A new local git repository in the working folder, with no remote.
-3. Filters are constants: neither the exchanges nor the thresholds are editable in the window.
+3. The exchanges are fixed; the thresholds are editable per mode and remembered.
 4. The mode switch is manual, and the app remembers the last mode.
 5. "Only stocks" applies to both modes, including the treatment of untagged foreign issuers.
 6. Intervals: 8 seconds in mode 1, 4 seconds in mode 2, 60 seconds when not live, 30 seconds after a failure.
-7. Real time through the user's TradingView cookie is an opt-in setting; anonymous use with a 15-minute delay works without any setup. The user decides whether they want the option and whether to use it.
+7. Real time through the user's TradingView cookie is an opt-in setting; anonymous use with the 15-minute delay works without any setup (the user confirmed they want the option).
 8. Numeric columns are centred.
 9. Status text shows New York time.
 10. The window follows the system appearance.
 11. No click-through from a ticker to TradingView or a broker.
 12. A `scan` command-line tool ships with the package.
+13. Tickers are marked through a right-click menu with four colours and a bulk reset in the footer (the interaction is shown in the second mockup).
 
 ## 15. Left to the builder
 
