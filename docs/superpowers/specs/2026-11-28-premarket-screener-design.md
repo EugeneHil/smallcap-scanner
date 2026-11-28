@@ -1,0 +1,248 @@
+# Premarket Screener for macOS — Design
+
+**Status:** second draft for the user's approval (2026-11-28). It replaces the first draft after the user added a second mode, made the filters constants and asked about the data delay. Nothing is built until the user signs off.
+
+Decisions the user made are stated as fact. Decisions made for them are marked **[call]** and listed together in section 14.
+
+## 1. Intent
+
+The user follows Ross Cameron's approach to US-listed small caps: what matters is where the volume is right now and how many shares are available to trade (the float). Today they run two saved TradingView screeners:
+
+- **"Премаркет Фильтр 1"**: what already trades heavily before the open.
+- **"Фильтр регулярной сессии 2"**: what trades heavily right now during the regular session.
+
+They want one macOS app that shows either list as a live table, for free, with no paid data.
+
+Success on day one: in each mode the window shows the same tickers as the user's TradingView screener, sorted by that mode's volume column, and it is obvious at a glance (a) whether the numbers belong to the current session or to an earlier one and (b) whether they are real-time or 15 minutes behind.
+
+## 2. Goals, non-goals, anti-goals
+
+**Goals**
+
+- One window, two modes, with the look of the user's TradingView templates: dark, filter labels above the table, Russian UI text.
+- Each mode has fixed filters and its own columns (section 6).
+- Auto-refresh that is fast while the mode's session is in progress and slow when it is not.
+- Data from an earlier session is labelled as such. Delayed data is labelled as delayed.
+- Free: no paid services. Real-time data is possible only through the user's own free TradingView login, as an opt-in (section 5).
+
+**Non-goals for this version**
+
+- Editing filters in the window. The user said the exchanges and thresholds are constants.
+- Alerts, charts, history, export, watchlists.
+- Opening a ticker in TradingView or a broker.
+- Switching modes automatically by time of day.
+- Menu-bar mode, a light/dark toggle, an app icon, distribution.
+
+A third mode must stay cheap to add: it is one more constant of the same shape.
+
+**Anti-goals**
+
+- Showing data from an earlier session, or delayed data, as if it were live.
+- Polling fast while the market is closed.
+- Filter values copied into several places instead of one definition per mode.
+- Any paid API.
+
+## 3. Constraints
+
+**Environment**
+
+- macOS 27.0, Xcode 27.0 and Swift 6.4 are installed. Node 26 is installed too.
+- The app is for personal use only.
+
+**Repository**: a new local git repository in the working folder; no remote is configured. **[call]** Repository language is English: code, comments, docs and commits. The UI is Russian, so user-facing strings live in a localization resource (String Catalog with English source text and a Russian translation), not as literals in code. **[call]**
+
+**Data source**: `POST https://scanner.tradingview.com/america/scan`, the engine behind the TradingView screener. Unofficial and undocumented. Verified by probe on 2026-11-26 and 2026-11-28:
+
+- Answers HTTP 200 from a script with no key, login or browser User-Agent. Filtering runs on the server; one request returns every matching instrument (a range of 0–20000 returned all 10820 rows on the three exchanges). A range of at most 2000 is enough here.
+- An unknown column name does not fail the request; the value comes back as `null`. An unknown filter field does not fail it either; it returns 0 rows. Tests must prove every column and filter by a recorded response.
+- Exchange values are `NASDAQ`, `NYSE`, and `AMEX` for NYSE Arca. `NYSE_ARCA` and `ARCA` return 0 rows.
+- `typespecs` is a list of type tags. Seen on the three exchanges: `common`, `etf`, `preferred`, `closedend`, `unit`, and an empty string (foreign issuers such as NIO, BABA, STLA, VALE). `typespecs has_none_of ["etf"]` works server-side; `none_of` is rejected; `has ["common"]` drops the untagged foreign issuers.
+- Columns with a time frame are written `name|minutes`: `volume|5` is the volume of the latest 5-minute bar and `close|5`, `change|5`, `relative_volume_intraday|5` also exist. `volume|5` is still returned when the market is closed (the last bar of the last session). `volume_5m`, `5m|volume`, `Perf.5M` and `Volume*Price` are not valid.
+- `change_from_open` is the change since the open in percent.
+- `float_shares_outstanding` is the float and is `null` for some tickers (3 of 28 in one sample).
+- `premarket_time` is the epoch start (04:00 New York) of the session the premarket numbers belong to. When the market is closed the endpoint still answers with the last session's values.
+- `country` is TradingView's "Country" column: the company's country as an English name, not its legal place of incorporation. The user confirmed this is the column they want.
+- The second mode's filter, run on the last session's final 5-minute bar, matched 141 instruments; 110 remained after the stock rule.
+
+**Data delay, measured 2026-11-28**: every row returned to an anonymous request carries `update_mode = delayed_streaming_900`, on NASDAQ, NYSE and NYSE Arca alike. The numbers show the market as it was 15 minutes ago; they change smoothly, but they lag. On a market that is live for anonymous users the same field reads `streaming` (seen on the 24/7 crypto scanner). `update_time` gives the time of the latest update.
+
+TradingView's public pages, as found by web search on 2026-11-28, describe real-time US stock data as a benefit of a registered account; visitors who are not logged in get data delayed by 15 minutes. So the app can get real-time numbers only by sending the user's own TradingView session cookie with each request.
+
+**Unknown until a trading day (next one: Monday 2026-11-30)**
+
+- What `update_mode` the endpoint reports when the user's cookie is sent. This needs the user's cookie; nobody has tested it.
+- Whether the app's tables match the user's TradingView screeners row for row.
+
+## 4. Approaches
+
+| # | Approach | What it gives | What it costs |
+|---|---|---|---|
+| A | Native macOS app: Swift + SwiftUI in a Swift Package, no third-party dependencies | Native dark look, native table sorting, small code base, core logic testable from `swift test`, nothing to install | macOS only; the look follows macOS, not TradingView pixel for pixel |
+| B | Web-technology shell (Tauri or Electron) with an HTML table | Could copy TradingView's look exactly; portable | A second toolchain, far more code and dependencies for one window |
+| C | Local web page served by a small local server, opened in a browser tab | Quickest to write | Not an app: the server has to be started, and the page needs the server to relay requests |
+| D | Menu-bar panel | Always one click away | Seven columns do not fit; contradicts the reference |
+
+**Picked: A.** The user asked for "roughly like TradingView", not a pixel copy, and for a macOS app. They left the how to the builder, so A is the working choice unless they object. **[call]**
+
+## 5. Data mode
+
+- **Anonymous, by default.** Nothing to set up. The numbers lag 15 minutes, and the window says so.
+- **Real time, opt-in.** In the app's settings the user can paste the `sessionid` cookie of their own TradingView account. Each request then carries it. The cookie is kept in the macOS Keychain or an equivalent protected store, never in the repository or in logs. Whether this yields real-time data is unverified (section 3). Using the account through an unofficial interface may break TradingView's terms; that risk is the user's to accept. The cookie expires from time to time and must be pasted again. **[call: the user decides whether they want this option at all]**
+- **Always visible.** The status area shows the mode reported by the API for the latest response: "с задержкой 15 мин" in amber for `delayed_streaming_900`, "реальное время" in green for `streaming`, and the raw text for anything else.
+- The cookie value is typed into the app only. It is never sent through chat.
+
+## 6. Modes
+
+A mode is a preset defined once in code: fixed filters, columns, sort, active window and fast interval. Nothing about a filter is editable in the window or persisted.
+
+| | Mode 1: Премаркет Фильтр 1 | Mode 2: Регулярная сессия — Фильтр 2 |
+|---|---|---|
+| Exchanges | `exchange in [NASDAQ, NYSE, AMEX]` | same |
+| Volume filter | `premarket_volume > 1 000 000` | `volume\|5 > 500 000` |
+| Price filter | `premarket_close` from 0.3 to 40 | `close` from 0.3 to 40 |
+| Change filter | `premarket_change > −3` (percent) | `change_from_open > −5` (percent) |
+| Columns, in order | Инструмент `name`, Премаркет объём `premarket_volume`, В обращении `float_shares_outstanding`, Цена в премаркете `premarket_close`, Премаркет изм. % `premarket_change`, Рын. кап. `market_cap_calc`, Регистрация `country` | Инструмент `name`, Объём 5м `volume\|5`, В обращении `float_shares_outstanding`, Изм. с откр. % `change_from_open`, Цена `close`, Регистрация `country`, Рын. кап. `market_cap_calc` |
+| Default sort | Премаркет объём, largest first | Объём 5м, largest first |
+| Active window, New York time | weekdays 04:00–09:30 | weekdays 09:30–16:00 |
+| Fast interval | 8 seconds | 4 seconds **[call]**, the user's TradingView template for this mode refreshes every 2 seconds |
+
+Both modes also apply `typespecs has_none_of ["etf"]` on the server and the stock rule of section 7 on the client. **[call: "only stocks" applies to both modes]**
+
+The user switches modes with a segmented control at the top left of the window. The switch is manual. The app remembers the last selected mode. **[call]**
+
+On an early-close day the regular session ends before 16:00 New York; the app keeps polling fast until 16:00 with frozen numbers. Accepted. **[call]**
+
+## 7. Stock rule
+
+A row is a stock when its `typespecs` contains `common` or is untagged; every other tag (`etf`, `preferred`, `closedend`, `unit`, and anything else) is dropped. **[call]**
+
+Consequences: ordinary shares count, and so do the untagged shares of foreign issuers (NIO, BABA, VALE, STLA); ETFs, preferred shares, closed-end funds and units do not.
+
+## 8. Columns and number formats
+
+Russian locale with a comma decimal separator.
+
+| Value | Format |
+|---|---|
+| Volume (either mode), float, market cap | Compact: K, M, B with up to two decimals, trailing zeros dropped (38,28M; 1,7M; 906,35K; 5,58B) |
+| Price | Four decimals below 1 (0,4193; 0,7800); from 1 up, two to four decimals with trailing zeros dropped (2,13; 8,1601; 9,32) |
+| Change (either mode) | Signed, two decimals; green when 0 or above, red below (+28,86%; −3,80%) |
+| Country | Flag and Russian name (🇨🇳 Китай, 🇰🇾 Каймановы острова) |
+
+- A `null` value is shown as "—".
+- The Russian country name and flag come from the locale data built into macOS (Foundation), looked up by matching TradingView's English name, with a small override table for names TradingView spells differently. A name that cannot be matched is shown in English without a flag. **[call]**
+- Numeric columns are centred, as in the user's TradingView templates. **[call]** Clicking a header sorts by that column; `null` values sort last.
+
+## 9. Window layout
+
+One window. The title bar shows the mode's name. Default size about 1180 × 620, minimum about 900 × 400. The window follows the system appearance; the user's Mac is in dark mode.
+
+```
++--------------------------------------------------------------------------+
+| (•)(•)(•)                     Премаркет Фильтр 1                          |
++--------------------------------------------------------------------------+
+| [Премаркет | Регулярная сессия]   ● Премаркет · 07:42 ET                 |
+|                                  [с задержкой 15 мин] [❚❚ 8 с] [↻]       |
+| NASDAQ · NYSE · NYSE Arca   Премаркет объём > 1M   Цена в премаркете     |
+|                            0,3–40 USD   Премаркет изм. > −3%   Только акции|
+| (only when closed)  ⚠ Показан премаркет за пятницу, 27 ноября               |
++--------------------------------------------------------------------------+
+| Инструмент | ▼ Премаркет объём | В обращении | Цена в премаркете | ...     |
+| WETO       | 52M                | 914,81K     | 0,6491             | ...     |
++--------------------------------------------------------------------------+
+| 28 акций                                           Обновлено 07:42:15 ET    |
++--------------------------------------------------------------------------+
+```
+
+- **Mode switch.** A segmented control with one segment per mode.
+- **Status (top right).** A coloured dot with a short text (section 11), the data-mode label (section 5), a pause/resume button that shows the current interval, and a manual refresh button.
+- **Filter labels.** One read-only chip per filter of the active mode, including the exchanges and "Только акции", so that it is visible what the table is filtered by. They are labels, not controls.
+- **Banner.** One amber line under the filter labels, shown only when the data is from an earlier session.
+- **Table.** The mode's columns. Clicking a header sorts.
+- **Footer.** Left: number of rows. Right: time of the last successful update.
+- **Empty state.** When no stock passes the filter, the table area shows "Нет акций по фильтру".
+
+A rendered mockup exists outside the repository at `.superpowers/brainstorm/49795-1795877081/content/modes.html` (the `.superpowers/` directory is git-ignored).
+
+**Settings window.** The standard settings window of the app (⌘,) with one masked field, "Cookie сессии TradingView", and one line of help text saying where to find the cookie in a browser. **[call]**
+
+## 10. Refresh policy
+
+- **Fast interval** (8 or 4 seconds, per mode): used only when both are true: it is a weekday inside the mode's active window in New York, and the latest response belongs to today's session.
+- **Slow interval: 60 seconds.** Every other case: nights, weekends, holidays, and the moment before the first fresh response of a new session. No holiday calendar is needed: on a holiday the data never becomes fresh, so the app keeps polling slowly. **[call]**
+- After a failed request the next attempt is 30 seconds later. **[call]**
+- The pause button stops and resumes automatic refresh; the manual refresh button always works.
+- Refresh keeps running while the app is in the background, so the cadence must survive macOS App Nap.
+
+**Session date.** The response's rows carry `premarket_time`; its New York date is the session date. When a response has no rows, there is nothing to read it from, so the app sends one small extra request for a reference symbol (AAPL) and takes the date from there.
+
+## 11. Session status
+
+Computed from the current New York time, the mode's active window, and the session date of the latest response. All times shown are New York times. **[call]**
+
+| State | Condition | Dot | Text | Banner | Table |
+|---|---|---|---|---|---|
+| Live | Inside the mode's window, and the session date is today | green | Mode 1: Премаркет · HH:MM ET. Mode 2: Регулярная сессия · HH:MM ET | none | current |
+| Over for today | Session date is today, window has ended | grey | Mode 1: Премаркет завершён · данные за сегодня. Mode 2: Сессия закрыта · данные за сегодня | none | today's final values |
+| Not started | Today's session has not begun, or it is not a weekday | grey | Рынок закрыт | amber: Показан премаркет за ⟨date⟩ / Показана сессия за ⟨date⟩ | last session's values |
+| Error | The last request failed | red | Нет связи · повтор через N с | as above | last rows, dimmed; footer shows the time of the last successful update |
+
+Exact wording may be adjusted by the builder as long as the four cases stay distinguishable.
+
+## 12. Components
+
+A Swift Package with no third-party dependencies:
+
+- **Core library** (no UI, fully unit-tested)
+  - `Mode`: the preset type and its two constants (section 6).
+  - `ScanRequest`: builds the request body for a mode (columns, filters, options, range).
+  - `TradingViewScanner` protocol and one `URLSession` implementation: `scan(_ request:) async throws -> ScanResponse`, with an optional cookie.
+  - `ScanResponse`: decoded rows plus session date, `update_mode` and `update_time`.
+  - Stock rule (section 7).
+  - Session status and refresh policy as pure functions of (now, mode, session date of the latest response, last error).
+  - Data-mode mapping of `update_mode`.
+  - Number formatting and country localisation (section 8).
+  - `ScreenerModel`: the observable state of the window. Owns the polling loop, applies the stock rule, sorts, and exposes rows, status, data mode, last update time and the last error.
+- **App** (SwiftUI, thin): the window of section 9 and the settings window.
+- **`scan` command-line tool**: runs either mode once through the same core and prints the table as text together with the data mode and the lag (`now` minus `update_time`). It prompts for the cookie without echoing it. Used for the checks in section 13. **[call]**
+
+## 13. Persistence, packaging, verification
+
+**Persistence.** The last selected mode, in `UserDefaults`. The session cookie, in the Keychain or an equivalent protected store. The sort order is not persisted.
+
+**Packaging.** `swift build` and `swift test` work from the command line. `scripts/make-app.sh` builds the release binary and wraps it into `Premarket Screener.app` (ad-hoc signed, no icon) that can be copied into `/Applications`. Minimum macOS version: 14. **[call]**
+
+**Automated tests** (no network): request body per mode; decoding of recorded responses, including `null` values and a row-less response; stock rule; number formats; country names, including the fallback; session status and refresh interval at fixed moments for both modes (live, over for today, night, weekend, weekday holiday with stale data, error); data-mode mapping; the model against a fake scanner (success, empty result, failure, stale session, pause and resume, mode switch).
+
+**Checks on a trading day**, with the user, on Monday 2026-11-30:
+
+1. Anonymous: `update_mode` reads `delayed_streaming_900`, and the lag reported by `scan` is about 15 minutes.
+2. With the user's cookie, if they opt in: what `update_mode` reads.
+3. Both tables next to the user's TradingView screeners at the same moment.
+
+## 14. Calls to confirm
+
+1. Approach A, the native SwiftUI app.
+2. A new local git repository in the working folder, with no remote.
+3. Filters are constants: neither the exchanges nor the thresholds are editable in the window.
+4. The mode switch is manual, and the app remembers the last mode.
+5. "Only stocks" applies to both modes, including the treatment of untagged foreign issuers.
+6. Intervals: 8 seconds in mode 1, 4 seconds in mode 2, 60 seconds when not live, 30 seconds after a failure.
+7. Real time through the user's TradingView cookie is an opt-in setting; anonymous use with a 15-minute delay works without any setup. The user decides whether they want the option and whether to use it.
+8. Numeric columns are centred.
+9. Status text shows New York time.
+10. The window follows the system appearance.
+11. No click-through from a ticker to TradingView or a broker.
+12. A `scan` command-line tool ships with the package.
+
+## 15. Left to the builder
+
+- Swift language mode and file organisation inside the targets.
+- How the table, sorting, the segmented control and the settings window are built in SwiftUI.
+- The exact status wording within the four cases of section 11.
+- Where the localisation resource bundle goes inside the `.app`: the generated `Bundle.module` accessor searches fixed paths, so this has to be verified in the wrapped app.
+- How the app guarantees Russian UI text on the user's Mac.
+- The mechanism that keeps the refresh cadence when the app is in the background.
+- How the cookie is stored (Keychain API or an equivalent protected store) and how it is masked.
+- HTTP details: timeouts, User-Agent text, whether the cookie is sent as `sessionid` alone or with companion cookies.
+- Test framework (Swift Testing or XCTest).

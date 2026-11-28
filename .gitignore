@@ -1,0 +1,12 @@
+# Superpowers brainstorming companion screens
+.superpowers/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Wrapped app bundle produced by scripts/make-app.sh
+build/
+
+# macOS
+.DS_Store
