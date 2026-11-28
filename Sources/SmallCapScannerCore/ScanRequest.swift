@@ -55,7 +55,7 @@ public struct ScanRequest: Sendable {
     private static func filters(mode: Mode, thresholds: Thresholds) -> [[String: Any]] {
         let priceKey = mode.id == .premarket ? "premarket_close" : "close"
         let changeKey = mode.id == .premarket ? "premarket_change" : "change_from_open"
-        let volumeKey = mode.sortKey
+        let volumeKey = mode.volumeFilterKey
         return [
             ["left": "exchange", "operation": "in_range", "right": ["NASDAQ", "NYSE", "AMEX"]],
             ["left": "typespecs", "operation": "has_none_of", "right": ["etf"]],

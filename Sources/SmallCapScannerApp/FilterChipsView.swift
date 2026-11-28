@@ -10,7 +10,7 @@ struct FilterChipsView: View {
     var body: some View {
         let mode = model.mode
         let thresholds = model.thresholds[mode.id] ?? mode.defaultThresholds
-        let volumeTitle = loc(column(mode, key: mode.sortKey).title)
+        let volumeTitle = loc(column(mode, key: mode.volumeFilterKey).title)
         let priceTitle = loc(column(mode, kind: .price).title)
         let changeTitle = loc(column(mode, kind: .percent).title)
         let priceRange = "\(Format.price(thresholds.priceMin))–\(Format.price(thresholds.priceMax)) USD"

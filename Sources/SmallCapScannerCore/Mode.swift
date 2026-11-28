@@ -62,6 +62,12 @@ public struct Mode: Sendable {
     public let stampKey: String
     /// Column the server sorts by by default.
     public let sortKey: String
+    /// Column the volume threshold filters on. Currently equal to `sortKey`
+    /// for both modes, but kept separate on purpose: a future mode whose sort
+    /// column is not its volume column must not silently filter the wrong
+    /// field (an unknown filter field returns 0 rows without an error,
+    /// design §3).
+    public let volumeFilterKey: String
     /// Active window as minutes since New York midnight, e.g. 240..<570 for 04:00–09:30.
     public let activeWindow: Range<Int>
     /// Fast refresh interval in seconds.
@@ -87,6 +93,7 @@ public struct Mode: Sendable {
         hiddenColumnKeys: ["typespecs", "update_mode", "update_time", "premarket_time"],
         stampKey: "premarket_time",
         sortKey: "premarket_volume",
+        volumeFilterKey: "premarket_volume",
         activeWindow: 240..<570, // 04:00–09:30 New York
         fastInterval: 8,
         defaultThresholds: Thresholds(volumeMin: 1_000_000, priceMin: 0.3, priceMax: 40, changeMin: -3)
@@ -108,6 +115,7 @@ public struct Mode: Sendable {
         hiddenColumnKeys: ["typespecs", "update_mode", "update_time", "time"],
         stampKey: "time",
         sortKey: "volume|5",
+        volumeFilterKey: "volume|5",
         activeWindow: 570..<960, // 09:30–16:00 New York
         fastInterval: 4,
         defaultThresholds: Thresholds(volumeMin: 500_000, priceMin: 0.3, priceMax: 40, changeMin: -5)

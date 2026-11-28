@@ -235,15 +235,22 @@ private enum TestDates {
 
     @Test func cookieReachesScanner() async throws {
         let scanner = FakeScanner()
-        scanner.enqueue(.success(ScanResponse(totalCount: 0, rows: [])))
+        scanner.enqueue(.success(ScanResponse(totalCount: 1, rows: [
+            row("NASDAQ:WETO", volume: 51_999_241, typespecs: ["common"], stamp: Self.fridayPremarket),
+        ])))
         let model = makeModel(scanner: scanner, cookie: "SECRET")
 
         await model.refresh(manual: true)
         #expect(scanner.calls[0].cookie == "SECRET")
 
-        let anonymous = makeModel(scanner: FakeScanner(), cookie: nil)
-        #expect(true)
-        _ = anonymous
+        // Without a stored cookie the model requests anonymously.
+        let anonymousScanner = FakeScanner()
+        anonymousScanner.enqueue(.success(ScanResponse(totalCount: 1, rows: [
+            row("NASDAQ:WETO", volume: 51_999_241, typespecs: ["common"], stamp: Self.fridayPremarket),
+        ])))
+        let anonymous = makeModel(scanner: anonymousScanner, cookie: nil)
+        await anonymous.refresh(manual: true)
+        #expect(anonymousScanner.calls[0].cookie == nil)
     }
 
     @Test func setSortTogglesAndReordersNullsLast() async throws {

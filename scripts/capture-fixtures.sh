@@ -18,14 +18,19 @@ REGULAR_BODY='{"filter":[{"left":"exchange","operation":"in_range","right":["NAS
 
 REFERENCE_BODY='{"filter":[{"left":"name","operation":"equal","right":"AAPL"}],"columns":["name","premarket_time","time","update_mode","update_time"],"range":[0,1]}'
 
-ZERO_ROWS_BODY='{"filter":[{"left":"exchange","operation":"in_range","right":["NASDAQ","NYSE","AMEX"]},{"left":"typespecs","operation":"has_none_of","right":["etf"]},{"left":"premarket_volume","operation":"greater","right":1000000000000}],"columns":["name","premarket_volume","float_shares_outstanding","premarket_close","premarket_change","market_cap_calc","country","typespecs","update_mode","update_time","premarket_time"],"sort":{"sortBy":"premarket_volume","sortOrder":"descending"},"range":[0,2000]}'
+ZERO_ROWS_BODY='{"filter":[{"left":"exchange","operation":"in_range","right":["NASDAQ","NYSE","AMEX"]},{"left":"typespecs","operation":"has_none_of","right":["etf"]},{"left":"premarket_volume","operation":"greater","right":1000000000000}],"columns":["name","premarket_volume","float_shares_outstanding","premarket_close","premarket_change","market_cap_calc","country","typespecs","update_mode","update_time","premarket_time"],"sort":{"sortBy":"premarket_volume","sortOrder":"desc"},"range":[0,2000]}'
 
 capture() {
     local name="$1" body="$2"
     printf '%s' "$body" | curl -sS -X POST -H 'Content-Type: application/json' --data-binary @- "$ENDPOINT" -o "$OUTDIR/$name.json"
-    local count
-    count=$(python3 -c "import json,sys; d=json.load(open('$OUTDIR/$name.json')); print(d.get('totalCount', d.get('data','ERR')))" 2>/dev/null || echo PARSE_ERROR)
-    echo "$name.json: totalCount=$count"
+    python3 - "$OUTDIR/$name.json" "$name" <<'PY'
+import json, sys
+path, name = sys.argv[1], sys.argv[2]
+d = json.load(open(path))
+if d.get("error"):
+    sys.exit(f"{name}.json: endpoint error: {d['error']}")
+print(f"{name}.json: totalCount={d.get('totalCount')}")
+PY
 }
 
 capture premarket "$PREMARKET_BODY"
