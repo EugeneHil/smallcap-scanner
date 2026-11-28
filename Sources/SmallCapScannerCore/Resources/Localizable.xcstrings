@@ -1,0 +1,241 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%d s" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "%d с" } }
+      }
+    },
+    "Blue" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Синий" } }
+      }
+    },
+    "Change from open %" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Изм. с откр. %" } }
+      }
+    },
+    "Clear cookie" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Удалить cookie" } }
+      }
+    },
+    "Connection lost · retry in %d s" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нет связи · повтор через %d с" } }
+      }
+    },
+    "Cookie saved" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Cookie сохранён" } }
+      }
+    },
+    "Country" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Регистрация" } }
+      }
+    },
+    "Data delayed 15 min" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "с задержкой 15 мин" } }
+      }
+    },
+    "Data mode: %@" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Режим данных: %@" } }
+      }
+    },
+    "Float" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "В обращении" } }
+      }
+    },
+    "Instrument" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Инструмент" } }
+      }
+    },
+    "lag ≈ %d min" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "отставание ≈ %d мин" } }
+      }
+    },
+    "Market cap" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Рын. кап." } }
+      }
+    },
+    "Market closed" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Рынок закрыт" } }
+      }
+    },
+    "marked" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "помечено" } }
+      }
+    },
+    "No cookie set — anonymous mode, data delayed 15 min" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Cookie не задан — анонимный режим, данные с задержкой 15 мин" } }
+      }
+    },
+    "No stocks match the filter" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нет акций по фильтру" } }
+      }
+    },
+    "Only stocks" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Только акции" } }
+      }
+    },
+    "Paste the sessionid cookie from your browser: DevTools → Application → Cookies → tradingview.com." : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "В браузере откройте DevTools → Application → Cookies → tradingview.com и скопируйте значение sessionid." } }
+      }
+    },
+    "Pause auto-refresh" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Поставить на паузу" } }
+      }
+    },
+    "Premarket" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Премаркет" } }
+      }
+    },
+    "Premarket · %@ ET" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Премаркет · %@ ET" } }
+      }
+    },
+    "Premarket change %" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Премаркет изм. %" } }
+      }
+    },
+    "Premarket Filter 1" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Премаркет Фильтр 1" } }
+      }
+    },
+    "Premarket over · today's data" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Премаркет завершён · данные за сегодня" } }
+      }
+    },
+    "Premarket price" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Цена в премаркете" } }
+      }
+    },
+    "Premarket volume" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Премаркет объём" } }
+      }
+    },
+    "Price" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Цена" } }
+      }
+    },
+    "Purple" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Фиолетовый" } }
+      }
+    },
+    "Real-time data" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "реальное время" } }
+      }
+    },
+    "Red" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Красный" } }
+      }
+    },
+    "Regular session" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Регулярная сессия" } }
+      }
+    },
+    "Regular session · %@ ET" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Регулярная сессия · %@ ET" } }
+      }
+    },
+    "Regular Session — Filter 2" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Регулярная сессия — Фильтр 2" } }
+      }
+    },
+    "Remove marking" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Снять пометку" } }
+      }
+    },
+    "Reset all markings" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сбросить все пометки" } }
+      }
+    },
+    "Reset filters" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сбросить фильтры" } }
+      }
+    },
+    "Resume auto-refresh" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Продолжить" } }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сохранить" } }
+      }
+    },
+    "Session closed · today's data" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Сессия закрыта · данные за сегодня" } }
+      }
+    },
+    "Showing premarket for %@" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Показан премаркет за %@" } }
+      }
+    },
+    "Showing session for %@" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Показана сессия за %@" } }
+      }
+    },
+    "TradingView session cookie" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Cookie сессии TradingView" } }
+      }
+    },
+    "updated %@" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "обновлено %@" } }
+      }
+    },
+    "Updated %@" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Обновлено %@" } }
+      }
+    },
+    "Volume 5m" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Объём 5м" } }
+      }
+    },
+    "Yellow" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Жёлтый" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

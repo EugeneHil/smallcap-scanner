@@ -10,7 +10,7 @@ let package = Package(
         .executable(name: "scan", targets: ["ScanCLI"]),
     ],
     targets: [
-        .target(name: "SmallCapScannerCore"),
+        .target(name: "SmallCapScannerCore", resources: [.process("Resources")]),
         .executableTarget(name: "SmallCapScannerApp", dependencies: ["SmallCapScannerCore"]),
         .executableTarget(name: "ScanCLI", dependencies: ["SmallCapScannerCore"]),
         .testTarget(name: "SmallCapScannerCoreTests", dependencies: ["SmallCapScannerCore"], resources: [.copy("Fixtures")]),
