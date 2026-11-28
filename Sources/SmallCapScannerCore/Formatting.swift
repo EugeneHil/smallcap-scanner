@@ -14,9 +14,7 @@ public enum Format {
             (1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K"),
         ]
         for scale in scales where abs(value) >= scale.limit {
-            let scaled = value / scale.limit
-            let digits = trimmedDecimals(scaled, maximum: 2)
-            return comma(scaled, digits) + scale.suffix
+            return trimmed(comma(value / scale.limit, 2)) + scale.suffix
         }
         return comma(value, 0)
     }
@@ -59,20 +57,12 @@ public enum Format {
         return "акций"
     }
 
-    /// Round half away from zero, trim trailing zeros of the fraction.
-    private static func trimmedDecimals(_ value: Double, maximum: Int) -> Int {
-        let factor = pow(10, Double(maximum))
-        let rounded = (value * factor).rounded(.toNearestOrAwayFromZero) / factor
-        var decimals = 0
-        var fraction = abs(rounded).truncatingRemainder(dividingBy: 1)
-        while decimals < maximum {
-            fraction *= 10
-            let digit = fraction.rounded(.down)
-            fraction -= digit
-            decimals += 1
-            if fraction == 0 { break }
-        }
-        return decimals
+    /// Drops trailing zeros of the fraction: "52,00" → "52", "1,70" → "1,7".
+    private static func trimmed(_ formatted: String) -> String {
+        var out = formatted
+        while out.hasSuffix("0") { out.removeLast() }
+        if out.hasSuffix(",") || out.hasSuffix(".") { out.removeLast() }
+        return out
     }
 
     /// Comma decimal separator, exactly `digits` decimals, half away from zero.
