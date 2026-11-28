@@ -13,6 +13,6 @@ let package = Package(
         .target(name: "SmallCapScannerCore"),
         .executableTarget(name: "SmallCapScannerApp", dependencies: ["SmallCapScannerCore"]),
         .executableTarget(name: "ScanCLI", dependencies: ["SmallCapScannerCore"]),
-        .testTarget(name: "SmallCapScannerCoreTests", dependencies: ["SmallCapScannerCore"]),
+        .testTarget(name: "SmallCapScannerCoreTests", dependencies: ["SmallCapScannerCore"], resources: [.copy("Fixtures")]),
     ]
 )
