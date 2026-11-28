@@ -1,6 +1,8 @@
 # Premarket Screener for macOS — Design
 
-**Status:** third draft for the user's approval (2026-11-28). On top of the second draft the user confirmed the cookie setting, asked for editable thresholds and added ticker colour markings; the marking interaction awaits their look at the second mockup. Nothing is built until the user signs off.
+**Status:** approved by the user on 2026-11-28: they confirmed the cookie option, asked for editable thresholds, added the colour markings and told the builder to start. No objection to the right-click marking interaction, so it stands.
+
+**Project name:** SmallCap Scanner — repository `smallcap-scanner`, app bundle `SmallCap Scanner.app`, Swift product `SmallCapScanner`. Chosen by the user from five proposals.
 
 Decisions the user made are stated as fact. Decisions made for them are marked **[call]** and listed together in section 14.
 
@@ -224,7 +226,7 @@ A Swift Package with no third-party dependencies:
 
 **Persistence.** In `UserDefaults`: the last selected mode, the thresholds of each mode, and the ticker markings. In the Keychain or an equivalent protected store: the session cookie. The sort order is not persisted.
 
-**Packaging.** `swift build` and `swift test` work from the command line. `scripts/make-app.sh` builds the release binary and wraps it into `Premarket Screener.app` (ad-hoc signed, no icon) that can be copied into `/Applications`. Minimum macOS version: 14. **[call]**
+**Packaging.** `swift build` and `swift test` work from the command line. `scripts/make-app.sh` builds the release binary and wraps it into `SmallCap Scanner.app` (ad-hoc signed, no icon) that can be copied into `/Applications`. Minimum macOS version: 14. **[call]**
 
 **Automated tests** (no network): request body per mode; decoding of recorded responses, including `null` values and a row-less response; stock rule; session dating for both modes: a mixed response is dated by its newest stamp and older rows are dropped, a row-less response falls back to the reference symbol; number formats; country names, including the fallback; session status and refresh interval at fixed moments for both modes (live, over for today, night, weekend, weekday holiday with stale data, error); data-mode mapping; threshold edits rebuild the request body and are stored per mode; the marking store (set, replace, clear, bulk reset, read back by a fresh store); the model against a fake scanner (success, empty result, failure, stale session, pause and resume, mode switch).
 
