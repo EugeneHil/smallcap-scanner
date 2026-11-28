@@ -60,7 +60,7 @@ A third mode must stay cheap to add: it is one more constant of the same shape.
 - Columns with a time frame are written `name|minutes`: `volume|5` is the volume of the latest 5-minute bar and `close|5`, `change|5`, `relative_volume_intraday|5` also exist. `volume|5` is still returned when the market is closed (the last bar of the last session). `volume_5m`, `5m|volume`, `Perf.5M` and `Volume*Price` are not valid.
 - `change_from_open` is the change since the open in percent.
 - `float_shares_outstanding` is the float and is `null` for some tickers (3 of 28 in one sample).
-- `premarket_time` is the epoch start (04:00 New York) of the session the premarket numbers belong to. When the market is closed the endpoint still answers with the last session's values.
+- `premarket_time` is the epoch start (04:00 New York) of the session the premarket numbers belong to. `time` is the 09:30 New York open of the session the regular-session numbers belong to. `postmarket_time` is that session's postmarket start: 16:00 New York normally, 13:00 on an early-close day. When the market is closed the endpoint still answers with the last session's values, and all three stamps still carry that session: probed on Saturday, rows of Friday's session carried Friday's 04:00, 09:30 and 13:00 (early close). A stamp rolls to a new session only when that session starts producing data, which is what makes the stamps usable as freshness marks; the exact flip moment under the 15-minute delay is to be confirmed on a trading day.
 - `country` is TradingView's "Country" column: the company's country as an English name, not its legal place of incorporation. The user confirmed this is the column they want.
 - The second mode's filter, run on the last session's final 5-minute bar, matched 141 instruments; 110 remained after the stock rule.
 
@@ -103,6 +103,7 @@ A mode is a preset defined once in code: fixed filters, columns, sort, active wi
 | Change filter | `premarket_change > −3` (percent) | `change_from_open > −5` (percent) |
 | Columns, in order | Инструмент `name`, Премаркет объём `premarket_volume`, В обращении `float_shares_outstanding`, Цена в премаркете `premarket_close`, Премаркет изм. % `premarket_change`, Рын. кап. `market_cap_calc`, Регистрация `country` | Инструмент `name`, Объём 5м `volume\|5`, В обращении `float_shares_outstanding`, Изм. с откр. % `change_from_open`, Цена `close`, Регистрация `country`, Рын. кап. `market_cap_calc` |
 | Default sort | Премаркет объём, largest first | Объём 5м, largest first |
+| Session stamp | `premarket_time` | `time` |
 | Active window, New York time | weekdays 04:00–09:30 | weekdays 09:30–16:00 |
 | Fast interval | 8 seconds | 4 seconds **[call]**, the user's TradingView template for this mode refreshes every 2 seconds |
 
@@ -174,7 +175,7 @@ A rendered mockup exists outside the repository at `.superpowers/brainstorm/4979
 - The pause button stops and resumes automatic refresh; the manual refresh button always works.
 - Refresh keeps running while the app is in the background, so the cadence must survive macOS App Nap.
 
-**Session date.** The response's rows carry `premarket_time`; its New York date is the session date. When a response has no rows, there is nothing to read it from, so the app sends one small extra request for a reference symbol (AAPL) and takes the date from there.
+**Session date.** Each mode is dated by its own stamp (section 6): mode 1 by `premarket_time`, mode 2 by `time`. The response's session date is the newest stamp among its rows, in New York time; a row whose own stamp is older than that is a leftover from an earlier session and is dropped from the table. When a response has no rows, there is nothing to read a stamp from, so the app sends one small extra request for a reference symbol (AAPL) and takes the date from there.
 
 ## 11. Session status
 
@@ -197,7 +198,7 @@ A Swift Package with no third-party dependencies:
   - `Mode`: the preset type and its two constants (section 6).
   - `ScanRequest`: builds the request body for a mode (columns, filters, options, range).
   - `TradingViewScanner` protocol and one `URLSession` implementation: `scan(_ request:) async throws -> ScanResponse`, with an optional cookie.
-  - `ScanResponse`: decoded rows plus session date, `update_mode` and `update_time`.
+  - `ScanResponse`: decoded rows plus the stamps of each row (`premarket_time`, `time`), `update_mode` and `update_time`.
   - Stock rule (section 7).
   - Session status and refresh policy as pure functions of (now, mode, session date of the latest response, last error).
   - Data-mode mapping of `update_mode`.
@@ -212,13 +213,14 @@ A Swift Package with no third-party dependencies:
 
 **Packaging.** `swift build` and `swift test` work from the command line. `scripts/make-app.sh` builds the release binary and wraps it into `Premarket Screener.app` (ad-hoc signed, no icon) that can be copied into `/Applications`. Minimum macOS version: 14. **[call]**
 
-**Automated tests** (no network): request body per mode; decoding of recorded responses, including `null` values and a row-less response; stock rule; number formats; country names, including the fallback; session status and refresh interval at fixed moments for both modes (live, over for today, night, weekend, weekday holiday with stale data, error); data-mode mapping; the model against a fake scanner (success, empty result, failure, stale session, pause and resume, mode switch).
+**Automated tests** (no network): request body per mode; decoding of recorded responses, including `null` values and a row-less response; stock rule; session dating for both modes: a mixed response is dated by its newest stamp and older rows are dropped, a row-less response falls back to the reference symbol; number formats; country names, including the fallback; session status and refresh interval at fixed moments for both modes (live, over for today, night, weekend, weekday holiday with stale data, error); data-mode mapping; the model against a fake scanner (success, empty result, failure, stale session, pause and resume, mode switch).
 
 **Checks on a trading day**, with the user, on Monday 2026-11-30:
 
 1. Anonymous: `update_mode` reads `delayed_streaming_900`, and the lag reported by `scan` is about 15 minutes.
-2. With the user's cookie, if they opt in: what `update_mode` reads.
-3. Both tables next to the user's TradingView screeners at the same moment.
+2. When `premarket_time` and `time` flip to the new session under the anonymous delay (expected: about 15 minutes after 04:00 and 09:30 New York), and whether a row that has not traded yet in the session carries an older stamp.
+3. With the user's cookie, if they opt in: what `update_mode` reads.
+4. Both tables next to the user's TradingView screeners at the same moment.
 
 ## 14. Calls to confirm
 
