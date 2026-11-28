@@ -94,7 +94,7 @@ public struct ScanResponse: Sendable {
         return ScanResponse(totalCount: totalCount, rows: rows)
     }
 
-    private init(totalCount: Int, rows: [ScanRow]) {
+    public init(totalCount: Int, rows: [ScanRow]) {
         self.totalCount = totalCount
         self.rows = rows
     }
