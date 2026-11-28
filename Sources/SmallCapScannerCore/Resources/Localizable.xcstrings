@@ -86,6 +86,21 @@
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нет акций по фильтру" } }
       }
     },
+    "Price minimum" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Цена от" } }
+      }
+    },
+    "Price maximum" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Цена до" } }
+      }
+    },
+    "Change minimum" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Изменение от" } }
+      }
+    },
     "Only stocks" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Только акции" } }
@@ -154,6 +169,11 @@
     "Red" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Красный" } }
+      }
+    },
+    "Refresh now" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Обновить сейчас" } }
       }
     },
     "Regular session" : {
