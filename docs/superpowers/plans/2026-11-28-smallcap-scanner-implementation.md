@@ -100,7 +100,7 @@ The two request bodies the script sends (canonical; Task 3's tests reuse them ve
  {"left":"premarket_close","operation":"less","right":40},
  {"left":"premarket_change","operation":"greater","right":-3}],
  "columns":["name","premarket_volume","float_shares_outstanding","premarket_close","premarket_change","market_cap_calc","country","typespecs","update_mode","update_time","premarket_time"],
- "sort":{"sortBy":"premarket_volume","sortOrder":"descending"},"range":[0,2000]}
+ "sort":{"sortBy":"premarket_volume","sortOrder":"desc"},"range":[0,2000]}
 ```
 
 Mode 2: filters `volume|5 > 500000`, `close` 0.3/40, `change_from_open > -5`; columns `["name","volume|5","float_shares_outstanding","change_from_open","close","country","market_cap_calc","typespecs","update_mode","update_time","time"]`; sort `volume|5`.
