@@ -29,13 +29,15 @@ public struct ScanRequest: Sendable {
 
     /// Small extra request for the reference symbol (AAPL) used to date a
     /// row-less response (design §10). Carries both session stamps so it
-    /// works for either mode. No sort key.
+    /// works for either mode. No sort key. All its columns are hidden —
+    /// nothing of it is displayed.
     public static func reference(_ mode: Mode) -> ScanRequest {
-        ScanRequest(
-            columns: [], hiddenKeys: [], sortKey: "",
+        let columns = ["name", "premarket_time", "time", "update_mode", "update_time"]
+        return ScanRequest(
+            columns: [], hiddenKeys: columns, sortKey: "",
             httpBody: ScanRequest.serialize([
                 "filter": [["left": "name", "operation": "equal", "right": "AAPL"]],
-                "columns": ["name", "premarket_time", "time", "update_mode", "update_time"],
+                "columns": columns,
                 "range": [0, 1],
             ])
         )
