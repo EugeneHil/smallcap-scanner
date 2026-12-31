@@ -3,8 +3,10 @@ import Observation
 
 /// Where the TradingView session cookie lives (design §13): the Keychain in
 /// the app, a fake in tests. Loading must never throw — a broken Keychain
-/// degrades to anonymous requests.
+/// degrades to anonymous requests. `lastError` is why the most recent
+/// access failed, nil when it did not; only shown, never thrown.
 public protocol CookieStoring: Sendable {
+    var lastError: String? { get }
     func loadCookie() -> String?
     func saveCookie(_ value: String)
     func deleteCookie()

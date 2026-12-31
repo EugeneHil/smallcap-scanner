@@ -101,6 +101,7 @@ final class E2EHarness {
     /// In-memory stand-in so the Keychain is never touched during e2e runs.
     final class EphemeralCookieStore: CookieStoring, @unchecked Sendable {
         private var value: String?
+        var lastError: String? { nil }
         func loadCookie() -> String? { value }
         func saveCookie(_ value: String) { self.value = value }
         func deleteCookie() { value = nil }

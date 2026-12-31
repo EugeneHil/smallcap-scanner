@@ -61,6 +61,11 @@
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "отставание ≈ %d мин" } }
       }
     },
+    "Keychain error %d" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ошибка связки ключей: %d" } }
+      }
+    },
     "Market cap" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Рын. кап." } }

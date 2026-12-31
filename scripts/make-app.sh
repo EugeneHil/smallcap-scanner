@@ -60,7 +60,18 @@ cat > "$CONTENTS/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign - "$APP_DIR"
+# A real signing identity whenever one is in the keychain, ad-hoc otherwise.
+# The Keychain ties access to the app's code signature: an ad-hoc one is a bare
+# cdhash that changes on every rebuild, so a stored cookie needs a permission
+# prompt on each read. A development certificate keeps the identity stable.
+IDENTITY=$(security find-identity -v -p codesigning | sed -nE 's/^ *[0-9]+\) ([0-9A-F]+) ".*(Development|Developer ID).*/\1/p' | head -1)
+if [[ -n "$IDENTITY" ]]; then
+    echo "signing with identity $IDENTITY"
+    codesign --force --sign "$IDENTITY" "$APP_DIR"
+else
+    echo "warning: no code-signing identity found, signing ad-hoc; Keychain will prompt for the cookie" >&2
+    codesign --force --sign - "$APP_DIR"
+fi
 
 echo "--- verification ---"
 codesign --verify --verbose=1 "$APP_DIR"

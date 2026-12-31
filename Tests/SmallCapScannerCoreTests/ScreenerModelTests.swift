@@ -28,6 +28,7 @@ final class FakeScanner: TradingViewScanner, @unchecked Sendable {
 final class FakeCookieStore: CookieStoring, @unchecked Sendable {
     let value: String?
     init(value: String?) { self.value = value }
+    var lastError: String? { nil }
     func loadCookie() -> String? { value }
     func saveCookie(_ value: String) {}
     func deleteCookie() {}

@@ -10,6 +10,7 @@ struct SettingsView: View {
 
     @State private var draft = ""
     @State private var hasCookie = false
+    @State private var storeError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -33,10 +34,15 @@ struct SettingsView: View {
                     cookieStore.deleteCookie()
                     refreshState()
                 }
-                .disabled(!hasCookie)
+                .disabled(!hasCookie && storeError == nil)
+            }
 
-                Spacer()
-
+            if let storeError {
+                Text(storeError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
                 Text(hasCookie ? loc("Cookie saved") : loc("No cookie set — anonymous mode, data delayed 15 min"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -49,5 +55,6 @@ struct SettingsView: View {
 
     private func refreshState() {
         hasCookie = cookieStore.loadCookie() != nil
+        storeError = cookieStore.lastError
     }
 }
