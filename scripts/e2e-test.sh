@@ -4,7 +4,8 @@
 # Builds the app, runs the unit tests, then launches the built bundle twice:
 #   1. "full"          — the whole scenario against fixture data (no network):
 #                        boot, premarket refresh, filters, sorting, mode
-#                        switch, persistence, error path, pause, restore.
+#                        switch, persistence, marking picker, error path,
+#                        pause, restore.
 #   2. "relaunch-check"— a fresh process restores the state the first launch
 #                        persisted, then cleans up its defaults suite.
 #

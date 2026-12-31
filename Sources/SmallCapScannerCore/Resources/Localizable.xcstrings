@@ -81,6 +81,16 @@
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "помечено" } }
       }
     },
+    "Mark %@" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Пометить: %@" } }
+      }
+    },
+    "No colour" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Без цвета" } }
+      }
+    },
     "No cookie set — anonymous mode, data delayed 15 min" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Cookie не задан — анонимный режим, данные с задержкой 15 мин" } }

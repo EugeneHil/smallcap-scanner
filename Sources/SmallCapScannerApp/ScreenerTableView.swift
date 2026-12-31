@@ -3,8 +3,9 @@ import SmallCapScannerCore
 
 /// The table (design §9): one column per `ColumnSpec`, headers sort on click
 /// (nulls last, handled by the model), numeric cells centred, marked rows
-/// carry a low-alpha wash of their colour plus a short leading border, and a
-/// right-click opens the marking menu (design §9).
+/// carry a low-alpha wash of their colour plus a short leading border. The
+/// swatch in front of each ticker applies the picker's colour on click; the
+/// right-click menu stays as the second way to mark.
 struct ScreenerTableView: View {
     let columns: [ColumnSpec]
     let rows: [ScanRow]
@@ -43,6 +44,11 @@ struct ScreenerTableView: View {
                     onSort(column.key)
                 } label: {
                     HStack(spacing: 3) {
+                        // Lines the header up with the ticker text, which
+                        // starts after its swatch.
+                        if column.kind == .ticker {
+                            Color.clear.frame(width: RowSwatch.footprint, height: 0)
+                        }
                         Text(loc(column.title))
                         if column.key == sortKey {
                             Image(systemName: sortAscending ? "chevron.up" : "chevron.down")
@@ -98,7 +104,12 @@ struct ScreenerTableView: View {
     private func cellText(column: ColumnSpec, row: ScanRow) -> some View {
         switch column.kind {
         case .ticker:
-            Text(row.ticker)
+            HStack(spacing: 4) {
+                RowSwatch(marking: markings.markings[row.ticker], tool: markings.tool) {
+                    markings.applyTool(to: row.ticker)
+                }
+                Text(row.ticker)
+            }
         case .compact:
             if case let .number(value) = row[column.key] {
                 Text(Format.compact(value)).monospacedDigit()

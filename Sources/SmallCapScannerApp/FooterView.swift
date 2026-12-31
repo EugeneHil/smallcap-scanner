@@ -1,8 +1,8 @@
 import SwiftUI
 import SmallCapScannerCore
 
-/// The footer (design §9): row count, marked count, the two reset buttons,
-/// and the time of the last successful update on the right.
+/// The footer (design §9): row count, the marking picker, marked count, the
+/// two reset buttons, and the time of the last successful update on the right.
 struct FooterView: View {
     let model: ScreenerModel
 
@@ -10,6 +10,10 @@ struct FooterView: View {
         HStack(spacing: 8) {
             Text("\(model.rows.count) \(Format.stocksPlural(model.rows.count))")
                 .foregroundStyle(.secondary)
+
+            // Ahead of the marked count, which comes and goes, so the picker
+            // keeps its place.
+            MarkingPickerView(markings: model.markings)
 
             if model.markings.markedCount > 0 {
                 Text("\(model.markings.markedCount) \(loc("marked"))")

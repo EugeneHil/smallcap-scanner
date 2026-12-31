@@ -232,6 +232,7 @@ final class E2EHarness {
         await checkNameSorting(model: model)
         await checkRegularModeSwitch(model: model)
         checkPersistence(model: model)
+        checkPickerTool(model: model)
         await checkErrorPath(model: model)
         await checkPause(model: model)
         await checkRestoredSecondModel(defaults: UserDefaults(suiteName: defaultsSuite))
@@ -506,6 +507,33 @@ final class E2EHarness {
         }
     }
 
+    /// The picker path, through the same store calls the swatches make: a
+    /// colour is selected once and applied by clicking row swatches, "No
+    /// colour" clears. A colour is left selected for the relaunch check.
+    private func checkPickerTool(model: ScreenerModel) {
+        let marked = model.rows.first?.ticker ?? "PROBE"
+        model.markings.selectTool(.blue)
+        model.markings.applyTool(to: marked)
+        let paintedBlue = model.markings.markings[marked] == .blue
+        model.markings.selectTool(nil)
+        model.markings.applyTool(to: marked)
+        let cleared = model.markings.markings[marked] == nil
+        model.markings.applyTool(to: "E2E-UNMARKED")
+        let unmarkedUntouched = model.markings.markings["E2E-UNMARKED"] == nil
+        // Leave a marking and a selected colour for the restore checks.
+        model.markings.selectTool(.purple)
+        model.markings.applyTool(to: marked)
+        let reread = MarkingStore(defaults: UserDefaults(suiteName: defaultsSuite) ?? .standard)
+        check("picker tool paints with the selected colour and \"No colour\" clears",
+              details: { "painted \(paintedBlue), cleared \(cleared), markings \(model.markings.markings)" }) {
+            paintedBlue && unmarkedUntouched && cleared
+        }
+        check("picker tool is persisted",
+              details: { "tool \(String(describing: reread.tool)), markings \(reread.markings)" }) {
+            reread.tool == .purple && reread.markings == [marked: .purple]
+        }
+    }
+
     private func checkErrorPath(model: ScreenerModel) async {
         let rowsBefore = model.rows
         await model.refresh(manual: true)
@@ -595,6 +623,10 @@ final class E2EHarness {
         check("markings restored across launches",
               details: { "markings \(model.markings.markings)" }) {
             !model.markings.markings.isEmpty
+        }
+        check("picker tool restored across launches",
+              details: { "tool \(String(describing: model.markings.tool))" }) {
+            model.markings.tool == .purple
         }
         check("restored model boots in fresh-session state",
               details: { "phase \(model.status.phase), sort \(model.sortKey)" }) {

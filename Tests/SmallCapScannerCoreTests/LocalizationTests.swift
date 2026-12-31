@@ -12,6 +12,8 @@ import Testing
         #expect(loc("Data delayed 15 min") == "с задержкой 15 мин")
         #expect(loc("Only stocks") == "Только акции")
         #expect(loc("Reset all markings") == "Сбросить все пометки")
+        #expect(loc("No colour") == "Без цвета")
+        #expect(locf("Mark %@", loc("Yellow")) == "Пометить: Жёлтый")
     }
 
     @Test func missingTranslationFallsBackToEnglishKey() {

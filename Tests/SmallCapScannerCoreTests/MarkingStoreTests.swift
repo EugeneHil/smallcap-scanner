@@ -61,4 +61,76 @@ import Foundation
         store.clearAll()
         #expect(defaults.string(forKey: "unrelated") == "keep")
     }
+
+    // MARK: Picker tool
+
+    @Test func toolDefaultsToFirstColour() {
+        let store = MarkingStore(defaults: freshDefaults())
+        #expect(store.tool == .yellow)
+    }
+
+    @Test func toolPersistsAcrossFreshStore() {
+        let defaults = freshDefaults()
+        let store = MarkingStore(defaults: defaults)
+        store.selectTool(.red)
+        #expect(MarkingStore(defaults: defaults).tool == .red)
+
+        // "No colour" is a selection of its own, not a reset to the default.
+        store.selectTool(nil)
+        #expect(MarkingStore(defaults: defaults).tool == nil)
+    }
+
+    @Test(arguments: ["magenta", "", "5"])
+    func unreadableStoredToolFallsBackToDefault(stored: String) {
+        let defaults = freshDefaults()
+        defaults.set(stored, forKey: "markingTool")
+        #expect(MarkingStore(defaults: defaults).tool == .yellow)
+    }
+
+    @Test func nonStringStoredToolFallsBackToDefault() {
+        let defaults = freshDefaults()
+        defaults.set(7, forKey: "markingTool")
+        #expect(MarkingStore(defaults: defaults).tool == .yellow)
+    }
+
+    @Test func applyToolMarksWithSelectedColour() {
+        let store = MarkingStore(defaults: freshDefaults())
+        store.selectTool(.blue)
+        store.applyTool(to: "WETO")
+        #expect(store.markings["WETO"] == .blue)
+
+        // The tool follows the picker: a new colour replaces the marking.
+        store.selectTool(.purple)
+        store.applyTool(to: "WETO")
+        #expect(store.markings["WETO"] == .purple)
+        #expect(store.markedCount == 1)
+    }
+
+    @Test func applyToolWithNoColourClears() {
+        let store = MarkingStore(defaults: freshDefaults())
+        store.set(.red, for: "WETO")
+        store.selectTool(nil)
+        store.applyTool(to: "WETO")
+        #expect(store.markings["WETO"] == nil)
+        #expect(store.markedCount == 0)
+
+        // Clearing an unmarked ticker is harmless.
+        store.applyTool(to: "NIVF")
+        #expect(store.markings.isEmpty)
+    }
+
+    @Test func toolAndMarkingsPersistIndependently() {
+        let defaults = freshDefaults()
+        let store = MarkingStore(defaults: defaults)
+        store.selectTool(.blue)
+        store.set(.red, for: "A")
+        store.clearAll()
+        let reloaded = MarkingStore(defaults: defaults)
+        #expect(reloaded.markings.isEmpty)
+        #expect(reloaded.tool == .blue)
+
+        reloaded.set(.yellow, for: "B")
+        #expect(MarkingStore(defaults: defaults).tool == .blue)
+        #expect(MarkingStore(defaults: defaults).markings == ["B": .yellow])
+    }
 }
