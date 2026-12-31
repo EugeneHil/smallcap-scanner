@@ -173,7 +173,7 @@ A rendered mockup exists outside the repository at `.superpowers/brainstorm/4979
 
 ### Ticker coloring
 
-- **Picker and swatch** (the primary way, added on 2027-01-01 as the menu proved too slow): the footer holds five round swatches — Жёлтый, Красный, Синий, Фиолетовый and "Без цвета" (a slashed circle); the selected one is ringed. Every ticker has a small square swatch in front of it. One click on a row swatch applies the selected colour to that ticker, or removes its marking while "Без цвета" is selected. The selected colour survives relaunch; it starts as yellow, so a click always does something visible.
+- **Picker and swatch** (the primary way, added on 2027-01-01 as the menu proved too slow): the footer holds five round swatches — Жёлтый, Красный, Синий, Фиолетовый and "Без цвета" (a slashed circle); the selected one is ringed. Every ticker has a small square swatch in front of it. One click on a row swatch applies the selected colour to that ticker; it removes the marking while "Без цвета" is selected, or when the ticker already carries the selected colour. The selected colour survives relaunch; it starts as yellow, so a click always does something visible.
 - Right-click (or Control-click) a row still opens a menu with the four colours and "Снять пометку", for a one-off colour. Picking a colour marks the row and replaces an existing marking; "Снять пометку" clears it. **[call: the interaction, shown in the second mockup]**
 - A marked row is tinted with its colour (a low-alpha wash over the dark background) plus a short left border in the colour.
 - Markings are keyed by ticker symbol, shared by both modes, and survive relaunch.

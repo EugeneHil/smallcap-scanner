@@ -58,7 +58,8 @@ struct MarkingPickerView: View {
 
 /// The small field in front of a ticker: filled with the marking's colour,
 /// outlined while unmarked. One click applies the picker's colour, or removes
-/// the marking while "No colour" is selected.
+/// the marking while "No colour" is selected or the ticker already carries
+/// the selected colour.
 struct RowSwatch: View {
     let marking: MarkingColour?
     let tool: MarkingColour?
@@ -81,13 +82,25 @@ struct RowSwatch: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .help(tool.map { locf("Mark %@", $0.menuLabel) } ?? loc("Remove marking"))
-        .accessibilityLabel(tool.map { locf("Mark %@", $0.menuLabel) } ?? loc("Remove marking"))
+        .help(help)
+        .accessibilityLabel(help)
     }
 
-    /// An unmarked swatch previews the picker's colour faintly while hovered.
+    private var help: String {
+        removesMarking ? loc("Remove marking") : locf("Mark %@", tool?.menuLabel ?? "")
+    }
+
+    /// Whether a click takes the marking off rather than putting one on.
+    private var removesMarking: Bool {
+        marking != nil && (tool == nil || tool == marking)
+    }
+
+    /// Hovered, the swatch previews the result: an unmarked one shows the
+    /// picker's colour faintly, one about to be cleared dims.
     private var fill: Color {
-        if let marking { return marking.appColour }
+        if let marking {
+            return isHovering && removesMarking ? marking.appColour.opacity(0.4) : marking.appColour
+        }
         if isHovering, let tool { return tool.appColour.opacity(0.4) }
         return isHovering ? Color.primary.opacity(0.12) : .clear
     }

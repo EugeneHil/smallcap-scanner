@@ -74,10 +74,11 @@ public final class MarkingStore {
         defaults.set(colour?.rawValue ?? Self.noColourValue, forKey: Self.toolKey)
     }
 
-    /// A click on a row swatch: the selected colour marks the ticker, "No
-    /// colour" removes its marking.
+    /// A click on a row swatch: the selected colour marks the ticker, unless
+    /// it already carries that colour, in which case the click removes the
+    /// marking; "No colour" removes it too.
     public func applyTool(to ticker: String) {
-        if let tool {
+        if let tool, markings[ticker] != tool {
             set(tool, for: ticker)
         } else {
             clear(ticker)

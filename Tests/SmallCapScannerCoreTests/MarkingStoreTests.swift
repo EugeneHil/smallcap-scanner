@@ -119,6 +119,16 @@ import Foundation
         #expect(store.markings.isEmpty)
     }
 
+    @Test func sameColourClickTogglesTheMarkingOff() {
+        let store = MarkingStore(defaults: freshDefaults())
+        store.selectTool(.red)
+        store.applyTool(to: "WETO")
+        #expect(store.markings["WETO"] == .red)
+        store.applyTool(to: "WETO")
+        #expect(store.markings["WETO"] == nil)
+        #expect(store.markedCount == 0)
+    }
+
     @Test func toolAndMarkingsPersistIndependently() {
         let defaults = freshDefaults()
         let store = MarkingStore(defaults: defaults)

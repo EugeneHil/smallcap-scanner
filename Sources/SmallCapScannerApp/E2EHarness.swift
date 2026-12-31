@@ -520,13 +520,17 @@ final class E2EHarness {
         let cleared = model.markings.markings[marked] == nil
         model.markings.applyTool(to: "E2E-UNMARKED")
         let unmarkedUntouched = model.markings.markings["E2E-UNMARKED"] == nil
-        // Leave a marking and a selected colour for the restore checks.
+        // A second click with the same colour takes the marking off.
         model.markings.selectTool(.purple)
         model.markings.applyTool(to: marked)
+        model.markings.applyTool(to: marked)
+        let toggledOff = model.markings.markings[marked] == nil
+        // Leave a marking and a selected colour for the restore checks.
+        model.markings.applyTool(to: marked)
         let reread = MarkingStore(defaults: UserDefaults(suiteName: defaultsSuite) ?? .standard)
-        check("picker tool paints with the selected colour and \"No colour\" clears",
-              details: { "painted \(paintedBlue), cleared \(cleared), markings \(model.markings.markings)" }) {
-            paintedBlue && unmarkedUntouched && cleared
+        check("picker tool paints, a same-colour click and \"No colour\" clear",
+              details: { "painted \(paintedBlue), cleared \(cleared), toggled \(toggledOff), markings \(model.markings.markings)" }) {
+            paintedBlue && unmarkedUntouched && cleared && toggledOff
         }
         check("picker tool is persisted",
               details: { "tool \(String(describing: reread.tool)), markings \(reread.markings)" }) {
