@@ -227,6 +227,7 @@ final class E2EHarness {
         enqueueFixture("regular")
         enqueueGarbage()
 
+        checkChartLink()
         checkOfflineDeps()
         await checkBootState(model: model)
         await checkFirstPremarketRefresh(model: model)
@@ -242,6 +243,19 @@ final class E2EHarness {
         await checkRestoredSecondModel(defaults: UserDefaults(suiteName: defaultsSuite))
         await checkWindow(model: model)
         checkNoUnusedFixtures()
+    }
+
+    /// A ticker click opens the mode's chart link with the ticker's symbol;
+    /// the link lives in the same defaults domain as the other settings.
+    private func checkChartLink() {
+        let store = ChartLinkStore(defaults: UserDefaults(suiteName: defaultsSuite) ?? .standard)
+        store.setLink("https://ru.tradingview.com/chart/YLkkZsOY/?symbol=NASDAQ%3ANVDA", for: .premarket)
+        let expected = "https://ru.tradingview.com/chart/YLkkZsOY/?symbol=NASDAQ%3AWETO"
+        check("ticker click address: the mode's chart link plus the symbol",
+              details: { "got \(String(describing: ChartLink.url(store.links[.premarket], for: "NASDAQ:WETO")?.absoluteString))" }) {
+            ChartLink.url(store.links[.premarket], for: "NASDAQ:WETO")?.absoluteString == expected
+        }
+        store.setLink("", for: .premarket)
     }
 
     private func enqueueFixture(_ name: String) {

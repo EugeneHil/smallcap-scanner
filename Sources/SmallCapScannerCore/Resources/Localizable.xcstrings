@@ -146,6 +146,41 @@
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "В браузере откройте DevTools → Application → Cookies → tradingview.com и скопируйте значение sessionid." } }
       }
     },
+    "Chart links" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ссылки на графики" } }
+      }
+    },
+    "Paste a TradingView chart address: https://ru.tradingview.com/chart/…" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Вставьте адрес графика TradingView: https://ru.tradingview.com/chart/…" } }
+      }
+    },
+    "Paste your chart layout address from the browser. A click on a ticker opens it with that ticker; an empty field opens a plain chart." : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Вставьте адрес своего макета графика из браузера. Клик по тикеру откроет его с этим тикером; пустое поле — обычный график." } }
+      }
+    },
+    "Premarket chart link" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ссылка на график премаркета" } }
+      }
+    },
+    "Regular session chart link" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ссылка на график регулярной сессии" } }
+      }
+    },
+    "Open %@ on TradingView" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Открыть %@ на TradingView" } }
+      }
+    },
+    "Chart links saved" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ссылки на графики сохранены" } }
+      }
+    },
     "Pause auto-refresh" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Поставить на паузу" } }

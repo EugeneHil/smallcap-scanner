@@ -13,6 +13,8 @@ struct ScreenerTableView: View {
     let sortAscending: Bool
     let onSort: (String) -> Void
     let markings: MarkingStore
+    /// Opens the symbol's chart; nil disables the click.
+    let openChart: ((String) -> Void)?
 
     /// Relative widths of the columns, by kind.
     private var totalWeight: CGFloat {
@@ -116,7 +118,7 @@ struct ScreenerTableView: View {
                 RowSwatch(marking: markings.markings[row.ticker], tool: markings.tool) {
                     markings.applyTool(to: row.ticker)
                 }
-                Text(row.ticker)
+                TickerLink(title: row.ticker, symbol: row.symbol, open: openChart)
             }
         case .compact:
             if case let .number(value) = row[column.key] {
@@ -153,6 +155,38 @@ struct ScreenerTableView: View {
 
     private func cellWidth(_ column: ColumnSpec, width: CGFloat) -> CGFloat {
         (width - 24) * column.weight / totalWeight
+    }
+}
+
+/// The ticker as a link: the pointer turns into a hand and the text is
+/// underlined while hovered; a click opens the chart.
+private struct TickerLink: View {
+    let title: String
+    let symbol: String
+    let open: ((String) -> Void)?
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button {
+            open?(symbol)
+        } label: {
+            Text(title)
+                .foregroundStyle(isHovering && open != nil ? Color.accentColor : Color.primary)
+                .underline(isHovering && open != nil)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(open == nil)
+        .onHover { hovering in
+            isHovering = hovering
+            // A button that does nothing must not advertise a click.
+            if open != nil {
+                if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+            }
+        }
+        .help(open == nil ? "" : locf("Open %@ on TradingView", title))
+        .accessibilityLabel(open == nil ? title : locf("Open %@ on TradingView", title))
     }
 }
 

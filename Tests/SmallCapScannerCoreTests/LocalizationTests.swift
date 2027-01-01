@@ -14,6 +14,8 @@ import Testing
         #expect(loc("Reset all markings") == "Сбросить все пометки")
         #expect(loc("No colour") == "Без цвета")
         #expect(locf("Mark %@", loc("Yellow")) == "Пометить: Жёлтый")
+        #expect(locf("Open %@ on TradingView", "WETO") == "Открыть WETO на TradingView")
+        #expect(loc("Chart links") == "Ссылки на графики")
     }
 
     @Test func missingTranslationFallsBackToEnglishKey() {

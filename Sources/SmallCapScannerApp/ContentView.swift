@@ -5,6 +5,7 @@ import SmallCapScannerCore
 /// the stale-data banner below, the table, then the footer.
 struct ContentView: View {
     let model: ScreenerModel
+    let chartLinks: ChartLinkStore
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,7 +77,14 @@ struct ContentView: View {
                 sortKey: model.sortKey,
                 sortAscending: model.sortAscending,
                 onSort: { model.setSort(key: $0) },
-                markings: model.markings
+                markings: model.markings,
+                openChart: { symbol in
+                    // The default browser: TradingView's desktop app takes no
+                    // chart link, and the browser loads the user's own layout.
+                    if let url = ChartLink.url(chartLinks.links[model.selectedMode], for: symbol) {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
             )
             .opacity(model.lastError == nil ? 1 : 0.4)
             .padding(.top, 6)

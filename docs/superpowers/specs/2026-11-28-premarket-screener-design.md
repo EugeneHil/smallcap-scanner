@@ -171,7 +171,12 @@ One window. The title bar shows the mode's name. Default size about 1180 × 620,
 
 A rendered mockup exists outside the repository at `.superpowers/brainstorm/49795-1795877081/content/modes.html` (the `.superpowers/` directory is git-ignored).
 
-**Settings window.** The standard settings window of the app (⌘,) with one masked field, "Cookie сессии TradingView", and one line of help text saying where to find the cookie in a browser. **[call]**
+**Settings window.** The standard settings window of the app (⌘,) with one masked field, "Cookie сессии TradingView", and one line of help text saying where to find the cookie in a browser. **[call]** *(Added on 2027-01-01:)* below it, "Ссылки на графики" holds one field per mode for the address of the user's own chart layout. Return saves the field; an empty field means TradingView's plain chart; anything from `?` or `#` on is dropped, and an address that is not an HTTPS `tradingview.com/chart…` page is refused with an inline error. The links are persisted and not secret, so they live in `UserDefaults` like the thresholds.
+
+
+### Ticker as a link
+
+*(Added on 2027-01-01.)* The ticker text is a link: a click opens the chart link of the active mode with the symbol as `?symbol=` in the default browser, where TradingView loads the user's layout and theme for a logged-in account. Hovered, the text takes the accent colour and an underline and the pointer becomes a hand; the tooltip reads "Открыть WETO на TradingView". The symbol is the full one with its exchange, `NASDAQ:WETO`, so the chart opens on the right exchange. The desktop app of TradingView (4.0.0) takes no chart link: neither an `https://www.tradingview.com/chart/?symbol=…` address passed as a launch argument nor its `tradingview://` scheme, which it routes to sign-in and broker authorisation only; that is why the browser is the target.
 
 ### Ticker coloring
 

@@ -14,6 +14,9 @@ struct SmallCapScannerApp: App {
     /// the settings must be what the next request reads.
     private let cookieStore: CookieStoring
     @State private var model: ScreenerModel
+    /// The chart link of each mode: the table opens a ticker in it and the
+    /// settings window edits it.
+    private let chartLinks: ChartLinkStore
 
     init() {
 #if SCANNER_E2E
@@ -32,11 +35,12 @@ struct SmallCapScannerApp: App {
         ))
 #endif
         cookieStore = store
+        chartLinks = ChartLinkStore(defaults: .standard)
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(model: model)
+            ContentView(model: model, chartLinks: chartLinks)
                 .frame(minWidth: 900, minHeight: 400)
                 .task {
                     #if SCANNER_E2E
@@ -51,7 +55,7 @@ struct SmallCapScannerApp: App {
         .defaultSize(width: 1180, height: 620)
 
         Settings {
-            SettingsView(cookieStore: cookieStore)
+            SettingsView(cookieStore: cookieStore, chartLinks: chartLinks)
         }
     }
 }
