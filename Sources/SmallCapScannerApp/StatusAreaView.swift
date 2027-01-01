@@ -8,7 +8,7 @@ struct StatusAreaView: View {
     let model: ScreenerModel
 
     var body: some View {
-        HStack(spacing: 10) {
+        let area = HStack(spacing: 10) {
             Circle()
                 .fill(colour(model.status.colour))
                 .frame(width: 9, height: 9)
@@ -27,16 +27,27 @@ struct StatusAreaView: View {
             pauseButton
             refreshButton
         }
+        // The raw error behind a red status, as the tooltip of the whole area.
+        if let errorDetail {
+            area.help(errorDetail)
+        } else {
+            area
+        }
     }
 
-    /// "❚❚ 8 с" while running, "▶ 8 с" while paused; the interval shown is the
-    /// mode's fast interval, the only one that matters during a session.
+    private var errorDetail: String? {
+        model.lastError.map { String(describing: $0) }
+    }
+
+    /// "❚❚ 8 с" while running, "▶ 60 с" while paused: the interval the loop
+    /// really runs at right now (design §9), fast in a live session, 60 s
+    /// otherwise, 30 s after a failure.
     private var pauseButton: some View {
-        let interval = model.mode.fastInterval
+        let interval = locf("%d s", model.refreshInterval)
         return Button {
             model.togglePause()
         } label: {
-            Text(model.isPaused ? "▶ \(interval) с" : "❚❚ \(interval) с")
+            Text(model.isPaused ? "▶ \(interval)" : "❚❚ \(interval)")
                 .monospacedDigit()
                 .frame(width: 62)
         }
@@ -50,6 +61,7 @@ struct StatusAreaView: View {
             Image(systemName: "arrow.clockwise")
         }
         .help(loc("Refresh now"))
+        .disabled(model.isFetching)
     }
 
     private func colour(_ statusColour: StatusColour) -> Color {

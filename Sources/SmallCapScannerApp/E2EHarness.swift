@@ -1,3 +1,4 @@
+#if SCANNER_E2E
 import AppKit
 import SmallCapScannerCore
 import Foundation
@@ -17,6 +18,9 @@ import Foundation
 /// - `-e2eFixtureDir <dir>`    directory with the fixture JSON files
 /// - `-e2eScenario <name>`     `full` (default) or `relaunch-check`
 /// - `-e2eDefaultsSuite <n>`   UserDefaults suite name (default SmallCapScannerE2E)
+///
+/// Compiled only with `-D SCANNER_E2E`, which `scripts/e2e-test.sh` sets
+/// through `scripts/make-app.sh`; a release build never contains this code.
 @MainActor
 final class E2EHarness {
     enum Scenario: String {
@@ -376,11 +380,11 @@ final class E2EHarness {
               details: { "title: \(window?.title ?? "none")" }) {
             window != nil
         }
-        check("boot state: market closed, empty table",
+        check("boot state: loading, empty table",
               details: { "phase \(model.status.phase), rows \(model.rows.count)" }) {
             model.rows.isEmpty
-                && model.status.phase == .notStarted
-                && model.status.headline == loc("Market closed")
+                && model.status.phase == .loading
+                && model.status.headline == loc("Loading…")
                 && model.lastError == nil
         }
     }
@@ -432,7 +436,7 @@ final class E2EHarness {
             stampKey: "premarket_time"
         )) ?? nil
         check("strict thresholds yield an empty table dated by the reference scan",
-              details: { "rows \(model.rows.count), error \(model.lastError ?? "none"), date \(String(describing: model.sessionDate)) vs \(String(describing: stamp))" }) {
+              details: { "rows \(model.rows.count), error \(String(describing: model.lastError)), date \(String(describing: model.sessionDate)) vs \(String(describing: stamp))" }) {
             model.rows.isEmpty && model.lastError == nil && model.sessionDate == stamp
         }
     }
@@ -463,13 +467,13 @@ final class E2EHarness {
     }
 
     private func checkRegularModeSwitch(model: ScreenerModel) async {
-        model.select(.regular)
-        await model.refresh(manual: true)
+        // The switch itself sends the request; no extra refresh follows.
+        await model.select(.regular)
         let expected = (try? expectedTickers(
             fixture: "regular", mode: .regular, thresholds: Mode.regular.defaultThresholds
         )) ?? []
         let stamp = (try? fixtureSessionDate(fixture: "regular", mode: .regular)) ?? nil
-        check("regular mode fetches and filters the regular fixture",
+        check("mode switch requests the new mode at once and fetches the regular fixture",
               details: { "expected \(expected.count), got \(model.rows.count)" }) {
             model.rows.count == expected.count && Set(model.rows.map(\.ticker)) == expected
         }
@@ -542,13 +546,13 @@ final class E2EHarness {
         let rowsBefore = model.rows
         await model.refresh(manual: true)
         check("failed refresh keeps rows and switches to error status",
-              details: { "error \(model.lastError ?? "none"), rows \(model.rows.count)/\(rowsBefore.count)" }) {
+              details: { "error \(String(describing: model.lastError)), rows \(model.rows.count)/\(rowsBefore.count)" }) {
             model.lastError != nil
                 && model.status.phase == .error
                 && model.status.colour == .red
                 && model.rows.count == rowsBefore.count
                 && RefreshPolicy.seconds(
-                    now: fixedNow, mode: .regular, sessionDate: model.sessionDate, lastError: model.lastError
+                    now: fixedNow, mode: .regular, sessionDate: model.sessionDate, failed: model.lastError != nil
                 ) == 30
         }
     }
@@ -581,7 +585,7 @@ final class E2EHarness {
                 && restored.thresholds[.regular] == custom
                 && !restored.markings.markings.isEmpty
                 && restored.sortKey == Mode.regular.sortKey
-                && restored.status.phase == .notStarted
+                && restored.status.phase == .loading
         }
     }
 
@@ -632,9 +636,9 @@ final class E2EHarness {
               details: { "tool \(String(describing: model.markings.tool))" }) {
             model.markings.tool == .purple
         }
-        check("restored model boots in fresh-session state",
+        check("restored model boots in loading state with the mode sort",
               details: { "phase \(model.status.phase), sort \(model.sortKey)" }) {
-            model.status.phase == .notStarted && model.sortKey == Mode.regular.sortKey
+            model.status.phase == .loading && model.sortKey == Mode.regular.sortKey
         }
         defaults.removePersistentDomain(forName: defaultsSuite)
     }
@@ -691,3 +695,4 @@ private extension FieldValue {
         return ""
     }
 }
+#endif

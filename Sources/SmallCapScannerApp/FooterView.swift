@@ -15,8 +15,10 @@ struct FooterView: View {
             // keeps its place.
             MarkingPickerView(markings: model.markings)
 
-            if model.markings.markedCount > 0 {
-                Text("\(model.markings.markedCount) \(loc("marked"))")
+            // Rows of the current table that are marked; the reset button
+            // below stays active while any marking is stored at all.
+            if model.markedRowCount > 0 {
+                Text("\(model.markedRowCount) \(loc("marked"))")
                     .foregroundStyle(.secondary)
             }
 
@@ -27,6 +29,7 @@ struct FooterView: View {
 
             Button(loc("Reset filters")) {
                 model.resetFilters()
+                Task { await model.refreshAfterFilterEdit() }
             }
 
             Spacer()

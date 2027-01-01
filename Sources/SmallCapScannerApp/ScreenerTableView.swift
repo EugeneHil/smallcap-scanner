@@ -57,6 +57,10 @@ struct ScreenerTableView: View {
                     }
                     .frame(width: cellWidth(column, width: width),
                            alignment: column.kind == .ticker || column.kind == .country ? .leading : .center)
+                    // One line per header: a long title is cut with an ellipsis,
+                    // never wrapped inside the 26 pt row.
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .contentShape(Rectangle())
@@ -75,6 +79,10 @@ struct ScreenerTableView: View {
                 cellText(column: column, row: row)
                     .frame(width: cellWidth(column, width: width),
                            alignment: column.kind == .ticker || column.kind == .country ? .leading : .center)
+                    // One line per cell: long country names are cut with an
+                    // ellipsis instead of wrapping inside the 24 pt row.
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
         }
         .padding(.horizontal, 12)

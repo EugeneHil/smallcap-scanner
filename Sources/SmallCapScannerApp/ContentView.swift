@@ -45,7 +45,7 @@ struct ContentView: View {
     private var modeBinding: Binding<ModeID> {
         Binding(
             get: { model.selectedMode },
-            set: { model.select($0) }
+            set: { id in Task { await model.select(id) } }
         )
     }
 
@@ -63,13 +63,12 @@ struct ContentView: View {
 
     @ViewBuilder
     private var tableArea: some View {
-        if model.rows.isEmpty && model.lastError == nil {
-            VStack {
-                Spacer()
-                Text(loc("No stocks match the filter"))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
+        if !model.hasAnswer {
+            // Launch and the moment of a mode switch: no answer of the current
+            // mode yet, so neither "no stocks" nor an empty table would be true.
+            placeholder(loc("Loading…"))
+        } else if model.rows.isEmpty && model.lastError == nil {
+            placeholder(emptyTableMessage)
         } else {
             ScreenerTableView(
                 columns: model.mode.columns,
@@ -81,6 +80,23 @@ struct ContentView: View {
             )
             .opacity(model.lastError == nil ? 1 : 0.4)
             .padding(.top, 6)
+        }
+    }
+
+    /// An empty table is explained when the reason is known (an inverted price
+    /// range can never match), otherwise it is a plain "no stocks".
+    private var emptyTableMessage: String {
+        model.activeThresholds.isPriceRangeInverted
+            ? loc("The price range is inverted: the maximum is not above the minimum")
+            : loc("No stocks match the filter")
+    }
+
+    private func placeholder(_ text: String) -> some View {
+        VStack {
+            Spacer()
+            Text(text)
+                .foregroundStyle(.secondary)
+            Spacer()
         }
     }
 }
