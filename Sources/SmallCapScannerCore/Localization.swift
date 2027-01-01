@@ -20,11 +20,14 @@ public enum Localization {
         let bundleName = "\(resourceBundleName).bundle"
         var directories: [URL] = []
         if let resourceURL = Bundle.main.resourceURL { directories.append(resourceURL) }
-        if let containerResourceURL = Bundle(for: BundleFinder.self).resourceURL {
-            directories.append(containerResourceURL)
-        }
+        let container = Bundle(for: BundleFinder.self)
+        if let containerResourceURL = container.resourceURL { directories.append(containerResourceURL) }
         directories.append(Bundle.main.bundleURL)
-        if var dir = Bundle.main.executableURL?.deletingLastPathComponent() {
+        // Under `swift test` on some toolchains `Bundle.main` is the
+        // toolchain's testing helper, so the bundle is only reachable from
+        // the test bundle's own location.
+        for start in [Bundle.main.executableURL, container.bundleURL, container.executableURL] {
+            guard var dir = start?.deletingLastPathComponent() else { continue }
             for _ in 0..<8 {
                 directories.append(dir)
                 let parent = dir.deletingLastPathComponent()
