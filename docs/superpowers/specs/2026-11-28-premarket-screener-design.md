@@ -53,7 +53,7 @@ A third mode must stay cheap to add: it is one more constant of the same shape.
 - macOS 27.0, Xcode 27.0 and Swift 6.4 are installed. Node 26 is installed too.
 - The app is for personal use only.
 
-**Repository**: a new local git repository in the working folder; no remote is configured. **[call]** Repository language is English: code, comments, docs and commits. The UI is Russian, so user-facing strings live in a localization resource (String Catalog with English source text and a Russian translation), not as literals in code. **[call]**
+**Repository**: a new local git repository in the working folder; no remote is configured. **[call]** *(Added on 2027-01-01: the repository is now also on GitHub, `EugeneHil/smallcap-scanner`, public.)* Repository language is English: code, comments, docs and commits. The UI is Russian, so user-facing strings live in a localization resource (String Catalog with English source text and a Russian translation), not as literals in code. **[call]**
 
 **Data source**: `POST https://scanner.tradingview.com/america/scan`, the engine behind the TradingView screener. Unofficial and undocumented. Verified by probe on 2026-11-26 and 2026-11-28:
 
@@ -77,6 +77,8 @@ TradingView's public pages, as found by web search on 2026-11-28, describe real-
 - What `update_mode` the endpoint reports when the user's cookie is sent. This needs the user's cookie; nobody has tested it.
 - Whether the app's tables match the user's TradingView screeners row for row.
 
+**Added on 2027-01-01.** The first item is confirmed: on 2026-12-31, with the user's cookie, the app's requests returned `update_mode = streaming`, so real time works through the cookie. Still unknown, each because it needs a trading day (or a live comparison) that has not happened yet: the anonymous lag measured by `scan`; the moment the `premarket_time` and `time` stamps flip to the new session under that delay; a row-for-row comparison with the user's TradingView screeners; the app's behaviour checked inside the wrapped `.app` bundle on a live day; and the exact shape of a real empty response (the row-less fixture is constructed, not recorded).
+
 ## 4. Approaches
 
 | # | Approach | What it gives | What it costs |
@@ -91,7 +93,7 @@ TradingView's public pages, as found by web search on 2026-11-28, describe real-
 ## 5. Data mode
 
 - **Anonymous, by default.** Nothing to set up. The numbers lag 15 minutes, and the window says so.
-- **Real time, opt-in.** In the app's settings the user can paste the `sessionid` cookie of their own TradingView account. Each request then carries it. The cookie is kept in the macOS Keychain or an equivalent protected store, never in the repository or in logs. Whether this yields real-time data is unverified (section 3). Using the account through an unofficial interface may break TradingView's terms; that risk is the user's to accept. The cookie expires from time to time and must be pasted again. The user confirmed on 2026-11-28 that they want this option.
+- **Real time, opt-in.** In the app's settings the user can paste the `sessionid` cookie of their own TradingView account. Each request then carries it. The cookie is kept in the macOS Keychain or an equivalent protected store, never in the repository or in logs. Whether this yields real-time data is unverified (section 3; confirmed on 2026-12-31, see the note there). Using the account through an unofficial interface may break TradingView's terms; that risk is the user's to accept. The cookie expires from time to time and must be pasted again. The user confirmed on 2026-11-28 that they want this option.
 - **Always visible.** The status area shows the mode reported by the API for the latest response: "с задержкой 15 мин" in amber for `delayed_streaming_900`, "реальное время" in green for `streaming`, and the raw text for anything else.
 - The cookie value is typed into the app only. It is never sent through chat.
 
@@ -229,19 +231,25 @@ A Swift Package with no third-party dependencies:
 
 **Packaging.** `swift build` and `swift test` work from the command line. `scripts/make-app.sh` builds the release binary and wraps it into `SmallCap Scanner.app` (ad-hoc signed, no icon) that can be copied into `/Applications`. Minimum macOS version: 14. **[call]**
 
+*Added on 2027-01-01.* The bundle is signed with the Apple Development identity when the keychain holds one, and ad-hoc only otherwise. The reason is the Keychain: it ties access to the stored cookie to the app's code signature, and an ad-hoc signature changes on every rebuild, so the app was asked for permission on each read. A development identity is stable across rebuilds, so the cookie is read without a prompt. The offline end-to-end harness (`scripts/e2e-test.sh`) is compiled into the bundle only for that run, through `-D SCANNER_E2E`; the normal build does not contain it and `scripts/make-app.sh` checks that it is absent.
+
+*Added on 2027-01-01, review findings.* A mode switch clears the rows, session date and error of the previous mode, shows a neutral "loading" state and asks for the new mode's data at once. A request's answer or error is dropped when the mode has changed while it was in flight. The status names the cause of a failed request: a rejected or expired cookie (HTTP 401 and 403), too many requests (429), or a lost connection for everything else. The pause button shows the interval the loop runs at right now. An inverted price range is pointed out in the filter popover and under an empty table. "N marked" in the footer counts the marked rows of the current table. A pasted cookie is normalised: a `sessionid=` prefix is dropped, anything but a bare value is refused.
+
 **Automated tests** (no network): request body per mode; decoding of recorded responses, including `null` values and a row-less response; stock rule; session dating for both modes: a mixed response is dated by its newest stamp and older rows are dropped, a row-less response falls back to the reference symbol; number formats; country names, including the fallback; session status and refresh interval at fixed moments for both modes (live, over for today, night, weekend, weekday holiday with stale data, error); data-mode mapping; threshold edits rebuild the request body and are stored per mode; the marking store (set, replace, clear, bulk reset, read back by a fresh store); the model against a fake scanner (success, empty result, failure, stale session, pause and resume, mode switch).
 
 **Checks on a trading day**, with the user, on Monday 2026-11-30:
 
 1. Anonymous: `update_mode` reads `delayed_streaming_900`, and the lag reported by `scan` is about 15 minutes.
 2. When `premarket_time` and `time` flip to the new session under the anonymous delay (expected: about 15 minutes after 04:00 and 09:30 New York), and whether a row that has not traded yet in the session carries an older stamp.
-3. With the user's cookie, if they opt in: what `update_mode` reads.
+3. With the user's cookie, if they opt in: what `update_mode` reads. *(Done 2026-12-31: `streaming`.)*
 4. Both tables next to the user's TradingView screeners at the same moment.
+
+*Added on 2027-01-01: items 1, 2 and 4 and the wrapped app on a live day are still open.*
 
 ## 14. Calls to confirm
 
 1. Approach A, the native SwiftUI app.
-2. A new local git repository in the working folder, with no remote.
+2. A new local git repository in the working folder, with no remote. *(As of 2027-01-01 it is also pushed to GitHub, `EugeneHil/smallcap-scanner`, public.)*
 3. The exchanges are fixed; the thresholds are editable per mode and remembered.
 4. The mode switch is manual, and the app remembers the last mode.
 5. "Only stocks" applies to both modes, including the treatment of untagged foreign issuers.

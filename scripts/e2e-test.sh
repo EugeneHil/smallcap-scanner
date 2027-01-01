@@ -1,7 +1,9 @@
 #!/bin/zsh
 # End-to-end smoke test of the real app bundle, fully offline and autonomous.
 #
-# Builds the app, runs the unit tests, then launches the built bundle twice:
+# Builds the app (with the offline e2e harness compiled in via -D SCANNER_E2E,
+# which the normal make-app.sh leaves out), runs the unit tests, then launches
+# the built bundle twice:
 #   1. "full"          — the whole scenario against fixture data (no network):
 #                        boot, premarket refresh, filters, sorting, mode
 #                        switch, persistence, marking picker, error path,
@@ -60,8 +62,8 @@ if (( UNIT )); then
 fi
 
 if (( BUILD )); then
-  echo "== make-app"
-  scripts/make-app.sh || fail "make-app.sh"
+  echo "== make-app (e2e build)"
+  SCANNER_E2E=1 scripts/make-app.sh || fail "make-app.sh"
 fi
 [[ -x "$BIN" ]] || fail "app binary missing: $BIN (run without --skip-build)"
 

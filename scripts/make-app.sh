@@ -1,8 +1,14 @@
 #!/bin/zsh
 # Builds the release binary and wraps it into "SmallCap Scanner.app"
-# (ad-hoc signed, no icon), ready to be copied into /Applications (design §13).
+# (no icon), ready to be copied into /Applications (design §13). It is signed
+# with the Apple Development identity when the keychain holds one — a stable
+# identity, so the Keychain lets the app read the stored cookie without a
+# prompt on each rebuild — and ad-hoc otherwise.
 #
 # Usage: scripts/make-app.sh
+#   SCANNER_E2E=1     also compile the offline e2e harness into the bundle
+#                     (what scripts/e2e-test.sh launches); the normal build
+#                     leaves it out and checks that it is absent
 
 set -euo pipefail
 
@@ -13,7 +19,12 @@ VERSION="0.1.0"
 
 cd "$(dirname "$0")/.."
 
-swift build -c release
+flags=()
+if [[ -n "${SCANNER_E2E:-}" ]]; then
+  echo "building with the e2e harness (-D SCANNER_E2E)"
+  flags=(-Xswiftc -DSCANNER_E2E)
+fi
+swift build -c release $flags
 
 APP_DIR="build/${APP_NAME}.app"
 CONTENTS="$APP_DIR/Contents"
@@ -75,6 +86,13 @@ fi
 
 echo "--- verification ---"
 codesign --verify --verbose=1 "$APP_DIR"
+if [[ -z "${SCANNER_E2E:-}" ]]; then
+  if strings "$BINARY" | grep -q "e2eReportPath"; then
+    echo "error: the e2e harness is compiled into the release binary" >&2
+    exit 1
+  fi
+  echo "e2e harness: absent"
+fi
 plutil -lint "$CONTENTS/Info.plist"
 test -d "$CONTENTS/Resources/$RESOURCE_BUNDLE" && echo "resource bundle: present"
 find "$CONTENTS/Resources/$RESOURCE_BUNDLE" -name "Localizable.strings" -o -name "Localizable.loctable" | head -2
