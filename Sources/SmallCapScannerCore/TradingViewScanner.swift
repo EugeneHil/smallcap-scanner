@@ -15,8 +15,19 @@ public struct URLSessionScanner: TradingViewScanner {
 
     public let session: URLSession
 
-    public init(session: URLSession = .shared) {
-        self.session = session
+    /// Its own session, not `URLSession.shared`: ephemeral, with the system
+    /// cookie store off, so nothing stored by other apps or frameworks gets
+    /// mixed into the hand-built `Cookie` header.
+    private static let dedicatedSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.timeoutIntervalForRequest = 15
+        return URLSession(configuration: configuration)
+    }()
+
+    /// `session` is for tests (a stubbed protocol); the default is the dedicated session.
+    public init(session: URLSession? = nil) {
+        self.session = session ?? Self.dedicatedSession
     }
 
     public func scan(_ request: ScanRequest, cookie: String?) async throws -> ScanResponse {
@@ -24,7 +35,7 @@ public struct URLSessionScanner: TradingViewScanner {
         urlRequest.httpMethod = "POST"
         urlRequest.httpBody = request.httpBody
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let cookie, !cookie.isEmpty {
+        if let cookie = cookie.map({ $0.trimmingCharacters(in: .whitespaces) }), !cookie.isEmpty {
             urlRequest.setValue("sessionid=\(cookie)", forHTTPHeaderField: "Cookie")
         }
         let (data, urlResponse) = try await session.data(for: urlRequest)

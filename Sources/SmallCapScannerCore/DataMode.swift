@@ -1,6 +1,6 @@
 /// How fresh the numbers of the latest response are (design §5). Anonymous
-/// requests always carry `delayed_streaming_900`; a logged-in account is
-/// expected to report `streaming` (unverified until a trading day). Anything
+/// requests carry `delayed_streaming_900`; with the account's session cookie
+/// the endpoint reports `streaming` (confirmed live on 2026-12-31). Anything
 /// else is shown as its raw text, never claimed to be real time.
 public enum StatusColour: Sendable, Equatable {
     case green

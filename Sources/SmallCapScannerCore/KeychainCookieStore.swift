@@ -15,6 +15,11 @@ public final class KeychainCookieStore: CookieStoring, @unchecked Sendable {
     /// permission on each read and refuses when nothing can answer the prompt.
     private let lock = NSLock()
     private var storedError: String?
+    /// The item as last read from or written to the Keychain: `nil` until the
+    /// first access, then the value (possibly `nil` = no item). Every refresh
+    /// tick loads the cookie, and each uncached read can trigger a permission
+    /// prompt, so the item is read once and kept in step by save and delete.
+    private var cached: String??
 
     public init() {}
 
@@ -24,6 +29,14 @@ public final class KeychainCookieStore: CookieStoring, @unchecked Sendable {
     }
 
     public func loadCookie() -> String? {
+        lock.lock(); defer { lock.unlock() }
+        if let cached { return cached }
+        let value = readItem()
+        cached = .some(value)
+        return value
+    }
+
+    private func readItem() -> String? {
         var query = baseQuery()
         query[kSecReturnData as String] = kCFBooleanTrue
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -38,33 +51,40 @@ public final class KeychainCookieStore: CookieStoring, @unchecked Sendable {
         return String(data: data, encoding: .utf8)
     }
 
-    public func saveCookie(_ value: String) {
-        guard !value.isEmpty else {
-            deleteCookie()
-            return
-        }
-        let data = Data(value.utf8)
-        var update = baseQuery()
-        update[kSecValueData as String] = data
+    /// The value is normalised like in the settings window; an invalid one is
+    /// not stored and shows up in `lastError`.
+    public func saveCookie(_ raw: String) {
+        lock.lock(); defer { lock.unlock() }
+        switch SessionCookie.normalize(raw) {
+        case let .success(value):
+            let data = Data(value.utf8)
+            var update = baseQuery()
+            update[kSecValueData as String] = data
 
-        let status = SecItemUpdate(baseQuery() as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if status == errSecItemNotFound {
-            record(SecItemAdd(update as CFDictionary, nil))
-        } else {
-            record(status)
+            let status = SecItemUpdate(baseQuery() as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+            if status == errSecItemNotFound {
+                record(SecItemAdd(update as CFDictionary, nil))
+            } else {
+                record(status)
+            }
+            cached = .some(value)
+        case .failure:
+            // The stored item, if any, stays as it was.
+            storedError = loc("Invalid session cookie value")
         }
     }
 
     public func deleteCookie() {
+        lock.lock(); defer { lock.unlock() }
         let status = SecItemDelete(baseQuery() as CFDictionary)
         record(status == errSecItemNotFound ? nil : status)
+        cached = .some(nil)
     }
 
     /// `nil` means success. The status code is shown as is: SecCopyErrorMessageString
     /// would reveal nothing the number does not, and keeps the text localised
-    /// by the OS at display time.
+    /// by the OS at display time. Callers hold `lock`.
     private func record(_ status: OSStatus?) {
-        lock.lock(); defer { lock.unlock() }
         storedError = status.map { locf("Keychain error %d", Int($0)) }
     }
 

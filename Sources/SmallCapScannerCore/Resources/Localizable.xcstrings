@@ -26,6 +26,11 @@
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нет связи · повтор через %d с" } }
       }
     },
+    "Cookie rejected · retry in %d s" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Cookie не действует · повтор через %d с" } }
+      }
+    },
     "Cookie saved" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Cookie сохранён" } }
@@ -56,6 +61,11 @@
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Инструмент" } }
       }
     },
+    "Invalid session cookie value" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Недопустимое значение cookie сессии" } }
+      }
+    },
     "lag ≈ %d min" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "отставание ≈ %d мин" } }
@@ -64,6 +74,11 @@
     "Keychain error %d" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Ошибка связки ключей: %d" } }
+      }
+    },
+    "Loading…" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Загрузка…" } }
       }
     },
     "Market cap" : {
@@ -99,6 +114,11 @@
     "No stocks match the filter" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Нет акций по фильтру" } }
+      }
+    },
+    "Paste the cookie value alone: without “sessionid=”, other cookies or spaces." : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Вставьте только значение cookie: без «sessionid=», других cookie и пробелов." } }
       }
     },
     "Price minimum" : {
@@ -244,6 +264,21 @@
     "Showing session for %@" : {
       "localizations" : {
         "ru" : { "stringUnit" : { "state" : "translated", "value" : "Показана сессия за %@" } }
+      }
+    },
+    "The price range is inverted: the maximum is not above the minimum" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Диапазон цен перевёрнут: «Цена до» не больше «Цены от»" } }
+      }
+    },
+    "The price range is inverted: the maximum must be above the minimum" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Диапазон цен перевёрнут: «Цена до» должна быть больше «Цены от»" } }
+      }
+    },
+    "Too many requests · retry in %d s" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Слишком много запросов · повтор через %d с" } }
       }
     },
     "TradingView session cookie" : {
