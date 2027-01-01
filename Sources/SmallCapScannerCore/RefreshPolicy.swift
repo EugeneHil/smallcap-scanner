@@ -6,9 +6,9 @@ import Foundation
 /// on a holiday the data never becomes fresh, so polling stays slow.
 public enum RefreshPolicy {
     public static func seconds(
-        now: Date, mode: Mode, sessionDate: Date?, lastError: String?
+        now: Date, mode: Mode, sessionDate: Date?, failed: Bool
     ) -> Int {
-        if lastError != nil { return 30 }
+        if failed { return 30 }
         var calendar = Calendar(identifier: .gregorian)
         let newYork = TimeZone(identifier: "America/New_York")!
         calendar.timeZone = newYork

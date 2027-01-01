@@ -9,6 +9,8 @@ public struct SessionStatus: Equatable, Sendable {
         case overForToday
         case notStarted
         case error
+        /// No answer yet for the current mode: launch, or a mode switch.
+        case loading
     }
 
     public let phase: Phase
@@ -17,6 +19,11 @@ public struct SessionStatus: Equatable, Sendable {
     public let headline: String
     /// Amber banner shown only when the data is from an earlier session.
     public let banner: String?
+
+    /// The neutral state before the first answer of the current mode.
+    public static let loading = SessionStatus(
+        phase: .loading, colour: .grey, headline: loc("Loading…"), banner: nil
+    )
 }
 
 public enum SessionStatusCalculator {
@@ -56,16 +63,16 @@ public enum SessionStatusCalculator {
     }
 
     public static func status(
-        now: Date, mode: Mode, sessionDate: Date?, lastError: String?
+        now: Date, mode: Mode, sessionDate: Date?, lastError: ScanError?
     ) -> SessionStatus {
-        let isPre = mode.id == .premarket
-
-        if lastError != nil {
-            let backoff = RefreshPolicy.seconds(now: now, mode: mode, sessionDate: sessionDate, lastError: lastError)
+        if let lastError {
+            let backoff = RefreshPolicy.seconds(
+                now: now, mode: mode, sessionDate: sessionDate, failed: true
+            )
             return SessionStatus(
                 phase: .error,
                 colour: .red,
-                headline: locf("Connection lost · retry in %d s", backoff),
+                headline: locf(errorHeadlineKey(lastError.kind), backoff),
                 banner: staleBanner(mode: mode, sessionDate: sessionDate, now: now)
             )
         }
@@ -79,18 +86,18 @@ public enum SessionStatusCalculator {
         let freshToday = sessionDate.map { SessionDating.isNewYorkDay($0, sameAs: now) } ?? false
 
         if isWeekday && inWindow && freshToday {
-            let template = isPre ? "Premarket · %@ ET" : "Regular session · %@ ET"
             return SessionStatus(
                 phase: .live,
                 colour: .green,
-                headline: locf(template, newYorkClock(now)),
+                headline: locf(mode.liveHeadlineKey, newYorkClock(now)),
                 banner: nil
             )
         }
 
         if isWeekday && freshToday && !inWindow {
-            let headline = isPre ? loc("Premarket over · today's data") : loc("Session closed · today's data")
-            return SessionStatus(phase: .overForToday, colour: .grey, headline: headline, banner: nil)
+            return SessionStatus(
+                phase: .overForToday, colour: .grey, headline: loc(mode.overHeadlineKey), banner: nil
+            )
         }
 
         return SessionStatus(
@@ -105,7 +112,14 @@ public enum SessionStatusCalculator {
     /// ⟨date⟩" for regular-session data; nil when there is no session date to show.
     private static func staleBanner(mode: Mode, sessionDate: Date?, now: Date) -> String? {
         guard let sessionDate else { return nil }
-        let template = mode.id == .premarket ? "Showing premarket for %@" : "Showing session for %@"
-        return locf(template, sessionDay(sessionDate))
+        return locf(mode.staleBannerKey, sessionDay(sessionDate))
+    }
+
+    private static func errorHeadlineKey(_ kind: ScanError.Kind) -> String {
+        switch kind {
+        case .cookieRejected: return "Cookie rejected · retry in %d s"
+        case .throttled: return "Too many requests · retry in %d s"
+        case .connection: return "Connection lost · retry in %d s"
+        }
     }
 }

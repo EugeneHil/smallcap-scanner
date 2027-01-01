@@ -107,24 +107,72 @@ import Foundation
     @Test func errorShowsRedHeadlineWithBackoff() {
         let status = SessionStatusCalculator.status(
             now: Self.friday0742, mode: .premarket,
-            sessionDate: Self.fridayPremarket, lastError: "http 500"
+            sessionDate: Self.fridayPremarket, lastError: .http(500)
         )
         #expect(status.phase == .error)
         #expect(status.colour == .red)
         #expect(status.headline == "Нет связи · повтор через 30 с")
     }
 
+    @Test(arguments: [
+        (ScanError.http(401), "Cookie не действует · повтор через 30 с"),
+        (ScanError.http(403), "Cookie не действует · повтор через 30 с"),
+        (ScanError.http(429), "Слишком много запросов · повтор через 30 с"),
+        (ScanError.http(500), "Нет связи · повтор через 30 с"),
+        (ScanError.http(404), "Нет связи · повтор через 30 с"),
+        (ScanError.transport("timed out"), "Нет связи · повтор через 30 с"),
+        (ScanError.badResponse("no columns"), "Нет связи · повтор через 30 с"),
+    ])
+    func errorHeadlineNamesTheCause(error: ScanError, headline: String) {
+        let status = SessionStatusCalculator.status(
+            now: Self.friday0742, mode: .regular, sessionDate: nil, lastError: error
+        )
+        #expect(status.phase == .error)
+        #expect(status.colour == .red)
+        #expect(status.headline == headline)
+    }
+
+    @Test func errorKinds() {
+        #expect(ScanError.http(401).kind == .cookieRejected)
+        #expect(ScanError.http(403).kind == .cookieRejected)
+        #expect(ScanError.http(429).kind == .throttled)
+        #expect(ScanError.http(500).kind == .connection)
+        #expect(ScanError.transport("x").kind == .connection)
+        #expect(ScanError.badResponse("x").kind == .connection)
+    }
+
+    @Test func loadingStatusIsNeutral() {
+        #expect(SessionStatus.loading.phase == .loading)
+        #expect(SessionStatus.loading.colour == .grey)
+        #expect(SessionStatus.loading.headline == "Загрузка…")
+        #expect(SessionStatus.loading.banner == nil)
+    }
+
+    @Test func modeCarriesItsStatusTexts() {
+        // The calculator reads every text from the mode: a third mode needs no new branch.
+        #expect(Mode.premarket.liveHeadlineKey == "Premarket · %@ ET")
+        #expect(Mode.regular.liveHeadlineKey == "Regular session · %@ ET")
+        #expect(Mode.premarket.overHeadlineKey == "Premarket over · today's data")
+        #expect(Mode.regular.overHeadlineKey == "Session closed · today's data")
+        #expect(Mode.premarket.staleBannerKey == "Showing premarket for %@")
+        #expect(Mode.regular.staleBannerKey == "Showing session for %@")
+        #expect(Mode.premarket.priceFilterKey == "premarket_close")
+        #expect(Mode.premarket.changeFilterKey == "premarket_change")
+        #expect(Mode.regular.priceFilterKey == "close")
+        #expect(Mode.regular.changeFilterKey == "change_from_open")
+    }
+
     @Test func refreshIntervals() {
         // Fast: weekday in window with today's session data.
-        #expect(RefreshPolicy.seconds(now: Self.friday0742, mode: .premarket, sessionDate: Self.fridayPremarket, lastError: nil) == 8)
-        #expect(RefreshPolicy.seconds(now: Self.friday1000, mode: .regular, sessionDate: Date(timeIntervalSince1970: 1_795_789_800), lastError: nil) == 4)
+        #expect(RefreshPolicy.seconds(now: Self.friday0742, mode: .premarket, sessionDate: Self.fridayPremarket, failed: false) == 8)
+        #expect(RefreshPolicy.seconds(now: Self.friday1000, mode: .regular, sessionDate: Date(timeIntervalSince1970: 1_795_789_800), failed: false) == 4)
         // Slow: weekend, and weekday before the first fresh response.
-        #expect(RefreshPolicy.seconds(now: Self.saturday1200, mode: .premarket, sessionDate: Self.fridayPremarket, lastError: nil) == 60)
-        #expect(RefreshPolicy.seconds(now: Self.friday0742, mode: .premarket, sessionDate: Self.thursdayPremarket, lastError: nil) == 60)
+        #expect(RefreshPolicy.seconds(now: Self.saturday1200, mode: .premarket, sessionDate: Self.fridayPremarket, failed: false) == 60)
+        #expect(RefreshPolicy.seconds(now: Self.friday0742, mode: .premarket, sessionDate: Self.thursdayPremarket, failed: false) == 60)
         // Slow: outside the window even with today's data.
-        #expect(RefreshPolicy.seconds(now: Self.friday1030, mode: .premarket, sessionDate: Self.fridayPremarket, lastError: nil) == 60)
+        #expect(RefreshPolicy.seconds(now: Self.friday1030, mode: .premarket, sessionDate: Self.fridayPremarket, failed: false) == 60)
         // Backoff after a failure beats everything.
-        #expect(RefreshPolicy.seconds(now: Self.friday0742, mode: .premarket, sessionDate: Self.fridayPremarket, lastError: "x") == 30)
+        #expect(RefreshPolicy.seconds(now: Self.friday0742, mode: .premarket, sessionDate: Self.fridayPremarket, failed: true) == 30)
     }
 
     @Test func dataModeMapping() {

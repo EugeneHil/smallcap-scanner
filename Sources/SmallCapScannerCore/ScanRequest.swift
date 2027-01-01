@@ -53,8 +53,8 @@ public struct ScanRequest: Sendable {
     /// Server-side filters: fixed exchanges, the stock rule, then the mode's
     /// editable thresholds in a fixed order (volume, price bounds, change).
     private static func filters(mode: Mode, thresholds: Thresholds) -> [[String: Any]] {
-        let priceKey = mode.id == .premarket ? "premarket_close" : "close"
-        let changeKey = mode.id == .premarket ? "premarket_change" : "change_from_open"
+        let priceKey = mode.priceFilterKey
+        let changeKey = mode.changeFilterKey
         let volumeKey = mode.volumeFilterKey
         return [
             ["left": "exchange", "operation": "in_range", "right": ["NASDAQ", "NYSE", "AMEX"]],
